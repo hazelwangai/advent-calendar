@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A3428">
+<title>The Season of Wonder</title>
+<meta name="description" content="Twelve little windows, one for each night before Christmas.">
+<meta property="og:title" content="The Season of Wonder">
+<meta property="og:description" content="Someone made you a 12-night advent calendar. One window lights up each night.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233A3428'/%3E%3Crect x='9' y='8' width='14' height='17' fill='%23F5B25F' stroke='%23CDBB98' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="stk" x="-20%" y="-20%" width="140%" height="140%">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/>
+    <feFlood flood-color="#FFFDF7"/><feComposite in2="d" operator="in" result="o"/>
+    <feOffset in="o" dx="0" dy="1.2" result="s0"/><feFlood flood-color="#000" flood-opacity=".25"/>
+    <feComposite in2="s0" operator="in" result="s"/>
+    <feMerge><feMergeNode in="s"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</svg>
+<div id="snow" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<main id="app"><p class="loading">Lighting the windows…</p></main>
+<div id="overlay"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="stickers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
