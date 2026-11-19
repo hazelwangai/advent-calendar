@@ -46,7 +46,7 @@
     if (Array.isArray(c)) return c.forEach(function (x) { add(el, x); });
     el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
   }
-  function mount(node) { app.innerHTML = ''; app.appendChild(node); window.scrollTo(0, 0); }
+  function mount(node) { app.classList.toggle('full-bleed', node.classList.contains('intro')); app.innerHTML = ''; app.appendChild(node); window.scrollTo(0, 0); }
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
@@ -238,7 +238,7 @@
   // ---------- landing ----------
   function viewIntro(onEnter) {
     mount(h('button', { class: 'intro', type: 'button', 'aria-label': 'The season of wonder. Enter the twelve-night advent calendar', onclick: onEnter },
-      h('span', { class: 'intro-enter', text: 'Tap anywhere to begin  ✦' })));
+      h('span', { class: 'intro-enter', text: 'Tap anywhere to begin' })));
   }
 
   function viewLanding() {

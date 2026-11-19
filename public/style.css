@@ -13,6 +13,7 @@ body { background: var(--night); color: var(--cream); font-family: var(--f-body)
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 #app { position: relative; z-index: 2; max-width: 440px; margin: 0 auto; min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); }
+#app.full-bleed { max-width: none; width: 100%; padding-bottom: 0; }
 .loading { text-align: center; padding-top: 40vh; color: var(--muted); font-style: italic; }
 
 /* atmosphere */
@@ -163,9 +164,10 @@ label.lbl { display: block; font-size: 13px; font-style: italic; color: var(--mu
 .saved { text-align: center; font-size: 12px; color: var(--muted); margin-bottom: 8px; min-height: 16px; }
 
 /* landing + share */
-.intro { display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 100svh; border: 0; padding: 25vh 20px 36px; background: linear-gradient(180deg, rgba(15,25,24,.06), rgba(15,25,24,.04) 52%, rgba(15,25,24,.2)), url('/decor/welcome-night-v2.webp') center center / cover; color: #F5DFB7; text-align: center; }
-.intro-enter { display: block; margin-top: auto; padding: 11px 18px; background: rgba(27,40,32,.68); border: 1px solid rgba(245,223,183,.7); border-radius: 30px; font-family: var(--f-body); font-size: 13px; letter-spacing: .06em; }
+.intro { display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 100svh; min-height: 100dvh; border: 0; padding: 0 20px calc(30px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(15,25,24,.04), rgba(15,25,24,.02) 52%, rgba(15,25,24,.2)), url('/decor/welcome-wide.webp') center center / cover; color: #F5DFB7; text-align: center; }
+.intro-enter { display: block; margin-top: auto; font-family: var(--f-body); font-size: 13px; letter-spacing: .08em; text-shadow: 0 2px 6px #15251D; }
 .intro:focus-visible { outline: 3px solid var(--gold); outline-offset: -5px; }
+@media (max-aspect-ratio: 4/5) { .intro { background-image: linear-gradient(180deg, rgba(15,25,24,.04), rgba(15,25,24,.02) 52%, rgba(15,25,24,.2)), url('/decor/welcome-night-v2.webp'); } }
 .editor-cat-wrap { display: flex; justify-content: center; margin: -5px 0 6px; }
 .editor-cat { width: 116px; height: 116px; object-fit: contain; filter: drop-shadow(0 6px 9px rgba(0,0,0,.25)); }
 .hero-note { text-align: center; font-style: italic; color: var(--muted); margin: 18px 26px; line-height: 1.6; }
