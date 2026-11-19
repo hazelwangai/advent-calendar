@@ -4,8 +4,21 @@
 const { put } = require('@vercel/blob');
 const { handleApi, streamBody, PHOTO_NAME_RE } = require('../lib/core');
 
-const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// Vercel lets each connected store use a custom env prefix, so look for any
+// *_REST_API_URL / *_REDIS_REST_URL pair rather than one fixed name.
+function findRedisEnv() {
+  const env = process.env;
+  const pairs = [['KV_REST_API_URL', 'KV_REST_API_TOKEN'], ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']];
+  for (const k of Object.keys(env)) {
+    if (/_REST_API_URL$/.test(k)) pairs.push([k, k.replace(/_URL$/, '_TOKEN')]);
+    if (/_REDIS_REST_URL$/.test(k)) pairs.push([k, k.replace(/_URL$/, '_TOKEN')]);
+  }
+  for (const [u, t] of pairs) if (env[u] && env[t]) return { url: env[u], token: env[t], name: u };
+  return { url: '', token: '', name: '' };
+}
+const { url: REDIS_URL, token: REDIS_TOKEN, name: REDIS_ENV } = findRedisEnv();
+const BLOB_ENV = Object.keys(process.env).find((k) => /BLOB_READ_WRITE_TOKEN$/.test(k)) || '';
+const BLOB_TOKEN = BLOB_ENV ? process.env[BLOB_ENV] : '';
 
 async function redis(...cmd) {
   if (!REDIS_URL || !REDIS_TOKEN) throw new Error('Redis is not connected to this Vercel project');
@@ -24,7 +37,7 @@ const store = {
   async putCal(cal) { await redis('SET', 'cal:' + cal.id, JSON.stringify(cal)); },
   async countPhotos(id) { return Number(await redis('GET', 'photocount:' + id)) || 0; },
   async savePhoto(id, name, buf) {
-    const blob = await put('photos/' + name, buf, { access: 'public', contentType: 'image/jpeg', addRandomSuffix: true });
+    const blob = await put('photos/' + name, buf, { access: 'public', contentType: 'image/jpeg', addRandomSuffix: true, token: BLOB_TOKEN || undefined });
     await redis('SET', 'photo:' + name, blob.url);
     await redis('INCR', 'photocount:' + id);
   },
@@ -51,6 +64,14 @@ module.exports = async (req, res) => {
     if (photo !== null) return await servePhoto(photo, res);
 
     const p = url.searchParams.get('p') || '';
+    if (p === 'health') {
+      // Setup check: which env var names were found (never their values) and whether Redis answers.
+      let redisPing = 'not configured';
+      if (REDIS_URL) { try { redisPing = String(await redis('PING')); } catch (e) { redisPing = 'error: ' + String(e.message).slice(0, 80); } }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end(JSON.stringify({ redisEnv: REDIS_ENV || null, redisPing, blobEnv: BLOB_ENV || null }));
+    }
     const r = await handleApi({
       method: req.method,
       pathname: '/api/' + p,
