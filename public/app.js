@@ -6,8 +6,9 @@
   var overlay = document.getElementById('overlay');
 
   // Window layout on the facade: [night, arch?, row, col, colSpan, rowSpan]
-  var LAYOUT = [[7, 0, 1, 1, 2, 1], [1, 1, 1, 3, 1, 1], [10, 1, 2, 1, 1, 2], [4, 0, 2, 2, 1, 1], [12, 0, 2, 3, 1, 1], [2, 0, 3, 2, 2, 1],
-    [9, 1, 4, 1, 1, 1], [5, 1, 4, 2, 1, 2], [11, 0, 4, 3, 1, 1], [3, 0, 5, 1, 1, 1], [8, 1, 5, 3, 1, 2], [6, 0, 6, 1, 2, 1]];
+  var LAYOUT = [[7, 0, 1, 1, 1, 1], [1, 1, 1, 2, 1, 1], [10, 0, 1, 3, 1, 1], [4, 0, 1, 4, 1, 1],
+    [12, 0, 2, 1, 1, 1], [2, 1, 2, 2, 1, 1], [9, 0, 2, 3, 1, 1], [5, 0, 2, 4, 1, 1],
+    [11, 0, 3, 1, 1, 1], [3, 1, 3, 2, 1, 1], [8, 0, 3, 3, 1, 1], [6, 0, 3, 4, 1, 1]];
   var DEFAULT_STICKERS = ['cocoa', 'teddy', 'mitten', 'ginger', 'candle', 'deer', 'globe', 'tree', 'stocking', 'lantern', 'wreath', 'gift'];
   var IDEAS = [
     'Hot cocoa is on me this week. Just say the word.',
@@ -101,17 +102,6 @@
   function header(title, kicker) {
     return h('header', { class: 'top' }, h('h1', { class: 'title', text: title }), kicker ? h('div', { class: 'kicker', text: kicker }) : null);
   }
-  function street() {
-    var bulbs = h('div', { class: 'bulbs' });
-    for (var i = 0; i < 10; i++) bulbs.appendChild(h('div', { class: 'bulb', style: 'left:' + (6 + i * 9.6) + '%;top:' + (6 + Math.sin(i / 9 * Math.PI) * 11).toFixed(1) + 'px;animation-delay:-' + (i * .37).toFixed(2) + 's' }));
-    return h('div', { class: 'street' },
-      h('div', { class: 'ground' }), h('div', { class: 'glow' }), bulbs,
-      h('div', { class: 'kiosk' }, h('div', { class: 'roof' }), h('div', { class: 'body' }, h('div'))),
-      h('div', { class: 'pine', style: 'left:-8px', html: ART.pine(116) }),
-      h('div', { class: 'pine', style: 'left:44px;bottom:30px', html: ART.pine(72) }),
-      h('div', { class: 'pine', style: 'right:-6px', html: ART.pine(100) }),
-      h('div', { class: 'cat', html: ART.CAT, title: 'meow' }));
-  }
   // states: { n: 'open' | 'ready' | 'locked' }, stickers: { n: key }
   function building(states, stickers, onTap) {
     var grid = h('div', { class: 'grid' });
@@ -129,7 +119,7 @@
         h('div', { class: 'sill' }));
       grid.appendChild(b);
     });
-    return h('div', { class: 'building' }, h('div', { class: 'cornice' }), h('div', { class: 'topbow', html: ART.STICKERS.bow }),
+    return h('div', { class: 'building' },
       h('img', { class: 'angel angel-left', src: '/decor/angel-left.webp', alt: '', 'aria-hidden': 'true' }),
       h('img', { class: 'angel angel-right', src: '/decor/angel-right.webp', alt: '', 'aria-hidden': 'true' }),
       h('img', { class: 'angel angel-front', src: '/decor/angel-front.webp', alt: '', 'aria-hidden': 'true' }), grid);
@@ -203,7 +193,6 @@
           header('the season of wonder', 'twelve nights for ' + (cal.to || 'you')),
           h('p', { class: 'status', text: status }),
           building(states, stickers, tap),
-          street(),
           h('section', { class: 'shelf' },
             h('div', { class: 'head' }, h('span', { class: 'hand', text: 'your stickers' }), h('span', { class: 'count', text: count + ' of 12' })),
             slots),
@@ -250,7 +239,6 @@
       header('the season of wonder', 'a twelve night advent calendar'),
       h('p', { class: 'hero-note', text: 'Write twelve little letters, add stickers and photos, and send one link. A new window lights up for them each night before Christmas.' }),
       building(states, stickers, function () { location.hash = '#/new'; }),
-      street(),
       h('div', { class: 'shelf' },
         h('a', { class: 'btn primary block', href: '#/new', text: 'Make one for someone ♡' }),
         mine.length ? h('div', { class: 'mine' },
