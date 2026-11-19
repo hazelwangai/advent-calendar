@@ -25,5 +25,12 @@
   }
   var CAT = '<svg viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="28" cy="42" rx="15" ry="14" fill="#141210"/><circle cx="28" cy="24" r="10" fill="#141210"/><path d="M19 20 l1 -10 6 6z M37 20 l-1 -10 -6 6z" fill="#141210"/><circle cx="24" cy="24" r="2" fill="#F2C97A"/><circle cx="32" cy="24" r="2" fill="#F2C97A"/><circle cx="24" cy="24" r=".8" fill="#141210"/><circle cx="32" cy="24" r=".8" fill="#141210"/><path d="M14 36 q14 10 28 -2 M15 48 q12 6 26 -4" stroke="#3B4A5A" stroke-width="1" fill="none"/><circle class="tw" cx="18" cy="38" r="2.2" fill="#E2553F"/><circle class="tw" cx="29" cy="41" r="2.2" fill="#FFE08A"/><circle class="tw" cx="40" cy="35" r="2.2" fill="#8FB6E0"/><circle class="tw" cx="22" cy="50" r="2.2" fill="#C9A3E0"/><circle class="tw" cx="36" cy="47" r="2.2" fill="#E2553F"/><path d="M42 52 q12 2 14 -6" stroke="#141210" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>';
 
+  // Generated, transparent picture-book artwork used throughout the calendar.
+  Object.keys(S).forEach(function (key) {
+    S[key] = '<img src="/stickers/' + key + '.webp" alt="" loading="lazy">';
+  });
+  S.cat = '<img src="/stickers/cat.webp" alt="" loading="lazy">';
+  NAMES.cat = 'Christmas cat';
+
   window.ADV_ART = { STICKERS: S, NAMES: NAMES, KEYS: Object.keys(S), pine: pine, CAT: CAT };
 })();

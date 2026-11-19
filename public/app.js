@@ -129,7 +129,10 @@
         h('div', { class: 'sill' }));
       grid.appendChild(b);
     });
-    return h('div', { class: 'building' }, h('div', { class: 'cornice' }), h('div', { class: 'topbow', html: ART.STICKERS.bow }), grid);
+    return h('div', { class: 'building' }, h('div', { class: 'cornice' }), h('div', { class: 'topbow', html: ART.STICKERS.bow }),
+      h('img', { class: 'angel angel-left', src: '/decor/angel-left.webp', alt: '', 'aria-hidden': 'true' }),
+      h('img', { class: 'angel angel-right', src: '/decor/angel-right.webp', alt: '', 'aria-hidden': 'true' }),
+      h('img', { class: 'angel angel-front', src: '/decor/angel-front.webp', alt: '', 'aria-hidden': 'true' }), grid);
   }
   function closeOverlay() { overlay.innerHTML = ''; document.body.style.overflow = ''; }
   function showOverlay(node) {
@@ -159,7 +162,7 @@
     var night = cal.nights[n - 1];
     var name = ART.NAMES[night.sticker] || 'little';
     return h('div', { class: 'letter' },
-      h('div', { class: 'cornerbow', html: ART.STICKERS.bow }),
+      h('img', { class: 'corner-angel', src: '/decor/angel-front.webp', alt: '', 'aria-hidden': 'true' }),
       night.photo ? photoBlock(night) : h('div', { class: 'big', html: ART.STICKERS[night.sticker] }),
       h('div', { class: 'meta', text: 'night ' + n + ' · ' + longDate(nightDate(cal, n)) + ' · a ' + name + ' sticker for your shelf' }),
       h('div', { class: 'note' }, 'Dear ' + (cal.to || 'you') + ',\n' + (night.note || 'A little surprise, just for tonight.')),
@@ -233,6 +236,11 @@
   }
 
   // ---------- landing ----------
+  function viewIntro(onEnter) {
+    mount(h('button', { class: 'intro', type: 'button', 'aria-label': 'The season of wonder. Enter the twelve-night advent calendar', onclick: onEnter },
+      h('span', { class: 'intro-enter', text: 'Tap anywhere to begin  ✦' })));
+  }
+
   function viewLanding() {
     var states = {}, stickers = {};
     [1, 2, 4, 7, 9].forEach(function (n) { states[n] = 'open'; });
@@ -423,6 +431,7 @@
       drawCards();
       mount(h('div', null,
         header('make one ♡', 'a twelve night calendar'),
+        h('div', { class: 'editor-cat-wrap' }, h('img', { class: 'editor-cat', src: '/stickers/cat.webp', alt: 'A Christmas cat wrapped in lights' })),
         h('div', { class: 'pad' },
           h('label', { class: 'lbl', for: 'f-to', text: 'For' }), to,
           h('label', { class: 'lbl', for: 'f-from', text: 'From' }), from,
@@ -480,9 +489,14 @@
   }
 
   // ---------- router ----------
+  var firstScreen = true;
   function route() {
     closeOverlay();
     var p = location.hash.replace(/^#\/?/, '').split('/');
+    if (firstScreen) {
+      firstScreen = false;
+      if (!['edit', 'share', 'new'].includes(p[0])) return viewIntro(route);
+    }
     if (p[0] === 'c' && p[1]) return viewCalendar(p[1], p[2] === 'preview');
     if (p[0] === 'edit' && p[1] && p[2]) return viewEditor(p[1], p[2]);
     if (p[0] === 'share' && p[1] && p[2]) return viewShare(p[1], p[2]);
