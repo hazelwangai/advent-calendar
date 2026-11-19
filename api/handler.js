@@ -1,5 +1,6 @@
 // Vercel function: every /api/* and /photos/* request is rewritten here (see vercel.json).
-// Calendars live in Upstash Redis (REST API), photos in Vercel Blob.
+// Calendars live in Upstash Redis (REST API). Photos go to Vercel Blob when a Blob
+// store is connected; otherwise they are stored base64-encoded in Redis.
 
 const { put } = require('@vercel/blob');
 const { handleApi, streamBody, PHOTO_NAME_RE } = require('../lib/core');
@@ -37,19 +38,29 @@ const store = {
   async putCal(cal) { await redis('SET', 'cal:' + cal.id, JSON.stringify(cal)); },
   async countPhotos(id) { return Number(await redis('GET', 'photocount:' + id)) || 0; },
   async savePhoto(id, name, buf) {
-    const blob = await put('photos/' + name, buf, { access: 'public', contentType: 'image/jpeg', addRandomSuffix: true, token: BLOB_TOKEN || undefined });
-    await redis('SET', 'photo:' + name, blob.url);
+    if (BLOB_TOKEN) {
+      const blob = await put('photos/' + name, buf, { access: 'public', contentType: 'image/jpeg', addRandomSuffix: true, token: BLOB_TOKEN });
+      await redis('SET', 'photo:' + name, blob.url);
+    } else {
+      await redis('SET', 'photodata:' + name, buf.toString('base64'));
+    }
     await redis('INCR', 'photocount:' + id);
   },
 };
 
 async function servePhoto(name, res) {
   if (!PHOTO_NAME_RE.test(name || '')) { res.statusCode = 404; return res.end('Not found'); }
+  let buf;
   const url = await redis('GET', 'photo:' + name);
-  if (!url) { res.statusCode = 404; return res.end('Not found'); }
-  const r = await fetch(url);
-  if (!r.ok) { res.statusCode = 502; return res.end('Photo unavailable'); }
-  const buf = Buffer.from(await r.arrayBuffer());
+  if (url) {
+    const r = await fetch(url);
+    if (!r.ok) { res.statusCode = 502; return res.end('Photo unavailable'); }
+    buf = Buffer.from(await r.arrayBuffer());
+  } else {
+    const data = await redis('GET', 'photodata:' + name);
+    if (!data) { res.statusCode = 404; return res.end('Not found'); }
+    buf = Buffer.from(data, 'base64');
+  }
   res.statusCode = 200;
   res.setHeader('Content-Type', 'image/jpeg');
   res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
@@ -70,7 +81,7 @@ module.exports = async (req, res) => {
       if (REDIS_URL) { try { redisPing = String(await redis('PING')); } catch (e) { redisPing = 'error: ' + String(e.message).slice(0, 80); } }
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');
-      return res.end(JSON.stringify({ redisEnv: REDIS_ENV || null, redisPing, blobEnv: BLOB_ENV || null }));
+      return res.end(JSON.stringify({ redisEnv: REDIS_ENV || null, redisPing, blobEnv: BLOB_ENV || null, photoStore: BLOB_TOKEN ? 'blob' : 'redis' }));
     }
     const r = await handleApi({
       method: req.method,

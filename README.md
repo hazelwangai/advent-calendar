@@ -30,7 +30,9 @@ The same API runs as one Vercel function (`api/handler.js`); `vercel.json` rewri
 2. In the project's Storage tab, create and connect a **Blob** store and an
    **Upstash for Redis** database. They add `BLOB_READ_WRITE_TOKEN` and
    `KV_REST_API_URL` / `KV_REST_API_TOKEN` automatically.
-3. Redeploy so the function sees the new variables.
+   The Blob store is optional: without it, photos are stored in Redis
+   (fine for small use; Upstash free tier has 256MB).
+3. Redeploy so the function sees the new variables. `/api/health` shows what was found.
 
 Photos are always served from your own domain (`/photos/...`), so visitors never
 need to reach the Blob or Redis hosts directly.
