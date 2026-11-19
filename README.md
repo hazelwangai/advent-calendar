@@ -20,3 +20,17 @@ Open http://localhost:8787. No dependencies; needs Node 18+.
 ## Testing a different date
 
 In the browser console: `window.__ADV_TODAY = '2026-12-18'`, then reload the route.
+
+## Deploy on Vercel
+
+The same API runs as one Vercel function (`api/handler.js`); `vercel.json` rewrites
+`/api/*` and `/photos/*` to it and serves `public/` as static files.
+
+1. Import this GitHub repo in Vercel (framework preset: Other).
+2. In the project's Storage tab, create and connect a **Blob** store and an
+   **Upstash for Redis** database. They add `BLOB_READ_WRITE_TOKEN` and
+   `KV_REST_API_URL` / `KV_REST_API_TOKEN` automatically.
+3. Redeploy so the function sees the new variables.
+
+Photos are always served from your own domain (`/photos/...`), so visitors never
+need to reach the Blob or Redis hosts directly.
