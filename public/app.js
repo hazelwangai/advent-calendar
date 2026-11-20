@@ -5,10 +5,12 @@
   var app = document.getElementById('app');
   var overlay = document.getElementById('overlay');
 
-  // Window layout on the facade: [night, arch?, row, col, colSpan, rowSpan]
-  var LAYOUT = [[7, 0, 1, 1, 1, 1], [1, 1, 1, 2, 1, 1], [10, 0, 1, 3, 1, 1], [4, 0, 1, 4, 1, 1],
-    [12, 0, 2, 1, 1, 1], [2, 1, 2, 2, 1, 1], [9, 0, 2, 3, 1, 1], [5, 0, 2, 4, 1, 1],
-    [11, 0, 3, 1, 1, 1], [3, 1, 3, 2, 1, 1], [8, 0, 3, 3, 1, 1], [6, 0, 3, 4, 1, 1]];
+  // Rectangular number cards across the usable brick facade: [night, left%, top%, width%, height%]
+  var LAYOUT = [[7, 10, 25, 18, 10], [3, 32, 25.5, 19, 10], [11, 55, 25.5, 18, 10], [5, 77, 25, 16, 10],
+    [10, 10, 37.5, 18, 10], [2, 32, 37.5, 19, 10], [8, 55, 37.5, 18, 10], [1, 77, 37.5, 16, 10],
+    [4, 22, 50, 15, 10], [12, 39, 50, 16, 10], [9, 57, 50, 16, 10], [6, 76, 50, 17, 10]];
+  var TREE_LIGHTS = [[7, 61], [12, 63], [17, 66], [9, 68], [20, 71], [6, 73], [14, 76], [22, 79], [8, 80], [17, 83], [4, 86], [12, 88], [22, 90], [7, 93], [18, 95]];
+  var HOUSE_GLOWS = [[23, 11, 7, 5], [48, 11, 7, 5], [75, 11, 7, 5], [66, 70, 17, 11], [84, 70, 6, 12]];
   var DEFAULT_STICKERS = ['cocoa', 'teddy', 'mitten', 'ginger', 'candle', 'deer', 'globe', 'tree', 'stocking', 'lantern', 'wreath', 'gift'];
   var IDEAS = [
     'Hot cocoa is on me this week. Just say the word.',
@@ -47,7 +49,7 @@
     if (Array.isArray(c)) return c.forEach(function (x) { add(el, x); });
     el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
   }
-  function mount(node) { app.classList.toggle('full-bleed', node.classList.contains('intro')); app.innerHTML = ''; app.appendChild(node); window.scrollTo(0, 0); }
+  function mount(node) { var isCalendar = node.classList.contains('calendar-page'); app.classList.toggle('full-bleed', node.classList.contains('intro') || isCalendar); app.classList.toggle('calendar-mode', isCalendar); document.body.classList.toggle('calendar-view', isCalendar); document.body.classList.toggle('celebrating', isCalendar && !!node.querySelector('.building.celebrating')); app.innerHTML = ''; app.appendChild(node); window.scrollTo(0, 0); }
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
@@ -90,42 +92,54 @@
   }
 
   // ---------- atmosphere ----------
-  (function snow() {
+  function addSnow(count, extra) {
     var box = document.getElementById('snow');
-    for (var i = 0; i < 34; i++) {
-      var sz = (1.5 + Math.random() * 2.8).toFixed(1);
-      box.appendChild(h('div', { class: 'flake', style: 'left:' + (Math.random() * 100).toFixed(1) + '%;width:' + sz + 'px;height:' + sz + 'px;animation-duration:' + (9 + Math.random() * 9).toFixed(1) + 's;animation-delay:-' + (Math.random() * 18).toFixed(1) + 's' }));
+    if (extra && box.querySelector('.finale-flake')) return;
+    for (var i = 0; i < count; i++) {
+      var sz = (1.5 + Math.random() * (extra ? 3.5 : 2.8)).toFixed(1);
+      box.appendChild(h('div', { class: 'flake' + (extra ? ' finale-flake' : ''), style: 'left:' + (Math.random() * 100).toFixed(1) + '%;width:' + sz + 'px;height:' + sz + 'px;animation-duration:' + (7 + Math.random() * 11).toFixed(1) + 's;animation-delay:-' + (Math.random() * 18).toFixed(1) + 's' }));
     }
-  })();
+  }
+  addSnow(34, false);
 
   // ---------- shared pieces ----------
   function header(title, kicker) {
     return h('header', { class: 'top' }, h('h1', { class: 'title', text: title }), kicker ? h('div', { class: 'kicker', text: kicker }) : null);
   }
   // states: { n: 'open' | 'ready' | 'locked' }, stickers: { n: key }
-  function building(states, stickers, onTap) {
+  function building(states, stickers, onTap, onCelebrate, celebrating) {
     var grid = h('div', { class: 'grid' });
     LAYOUT.forEach(function (x) {
       var n = x[0], st = states[n] || 'locked';
       var b = h('button', {
-        class: 'win ' + st + (x[1] ? ' arch' : ''), 'data-n': n,
+        class: 'win ' + st, 'data-n': n,
         'aria-label': 'Window ' + n + (st === 'open' ? ', opened' : st === 'ready' ? ', ready to open' : ', locked'),
-        style: 'grid-row:' + x[2] + ' / span ' + x[5] + ';grid-column:' + x[3] + ' / span ' + x[4],
+        style: 'left:' + x[1] + '%;top:' + x[2] + '%;width:' + x[3] + '%;height:' + x[4] + '%',
         onclick: function () { onTap && onTap(n, b); }
       },
         h('div', { class: 'glass' },
           h('div', { class: 'lit', html: ART.STICKERS[stickers[n]] || ART.STICKERS.gift }),
-          st === 'open' ? null : h('div', { class: 'shutter' }, h('span', { text: String(n) }))),
-        h('div', { class: 'sill' }));
+          st === 'open' ? null : h('div', { class: 'shutter' }, h('span', { text: String(n) }))));
       grid.appendChild(b);
     });
-    return h('div', { class: 'building' },
+    var greeting = h(onCelebrate ? 'button' : 'div', onCelebrate
+      ? { class: 'wall-greeting', type: 'button', 'aria-label': 'Merry Christmas. Light up the house', 'aria-pressed': celebrating ? 'true' : 'false', onclick: onCelebrate }
+      : { class: 'wall-greeting', 'aria-hidden': 'true' },
+      h('span', { class: 'wall-greeting-top', text: 'Merry' }),
+      h('span', { class: 'wall-greeting-bottom', text: 'Christmas' }));
+    return h('div', { class: 'building' + (celebrating ? ' celebrating' : '') },
       h('img', { class: 'angel angel-left', src: '/decor/angel-left.webp', alt: '', 'aria-hidden': 'true' }),
       h('img', { class: 'angel angel-right', src: '/decor/angel-right.webp', alt: '', 'aria-hidden': 'true' }),
-      h('img', { class: 'angel angel-front', src: '/decor/angel-front.webp', alt: '', 'aria-hidden': 'true' }), grid);
+      h('img', { class: 'angel angel-front', src: '/decor/angel-front.webp', alt: '', 'aria-hidden': 'true' }),
+      HOUSE_GLOWS.map(function (x) { return h('span', { class: 'house-glow', style: 'left:' + x[0] + '%;top:' + x[1] + '%;width:' + x[2] + '%;height:' + x[3] + '%' }); }),
+      TREE_LIGHTS.map(function (x, i) { return h('span', { class: 'tree-light', style: 'left:' + x[0] + '%;top:' + x[1] + '%;--delay:' + (i % 5) * .16 + 's;--bulb:' + ['#ffdb83', '#ef9b76', '#f7ebce', '#a9d3b8'][i % 4] }); }),
+      h('span', { class: 'tree-star', 'aria-hidden': 'true' }),
+      grid, greeting);
   }
-  function closeOverlay() { overlay.innerHTML = ''; document.body.style.overflow = ''; }
-  function showOverlay(node) {
+  var overlayOnClose;
+  function closeOverlay() { overlay.innerHTML = ''; document.body.style.overflow = ''; var fn = overlayOnClose; overlayOnClose = null; if (fn) fn(); }
+  function showOverlay(node, onClose) {
+    overlayOnClose = onClose || null;
     overlay.innerHTML = '';
     var ov = h('div', { class: 'ov', role: 'dialog', 'aria-modal': 'true', onclick: function (e) { if (e.target === ov) closeOverlay(); } }, h('div', { class: 'inner' }, node));
     overlay.appendChild(ov); document.body.style.overflow = 'hidden';
@@ -166,20 +180,26 @@
       var openedKey = 'adv-opened-' + id;
       var opened = preview ? {} : store.get(openedKey, {});
       var unlocked = preview ? NIGHTS : unlockedCount(cal);
+      var finaleKey = 'adv-finale-' + id;
+      var celebrating = preview ? false : store.get(finaleKey, false);
+      var opening = false;
+      if (celebrating) addSnow(50, true);
       var stickers = {};
       cal.nights.forEach(function (x, i) { stickers[i + 1] = x.sticker; });
+      function openedToday() { return !preview && Object.keys(opened).some(function (n) { return opened[n] === ymd(today()); }); }
 
       function render() {
         var states = {};
-        for (var n = 1; n <= NIGHTS; n++) states[n] = opened[n] ? 'open' : n <= unlocked ? 'ready' : 'locked';
+        for (var n = 1; n <= NIGHTS; n++) states[n] = opened[n] ? 'open' : n <= unlocked && !openedToday() ? 'ready' : 'locked';
         var count = Object.keys(opened).length;
         var status;
-        if (preview) status = 'Preview: every window is unlocked. Nothing is saved.';
+        if (preview) status = 'Preview: every window is unlocked. Tap Merry Christmas to see the finale. Nothing is saved.';
         else if (unlocked === 0) {
           var days = Math.round((parseDay(cal.start) - today()) / 86400000);
           status = 'The first window lights up ' + (days === 1 ? 'tomorrow' : 'in ' + days + ' days') + ', ' + shortDate(parseDay(cal.start)) + '.';
-        } else if (count >= NIGHTS) status = 'Every window is lit. Merry Christmas ♡';
-        else status = 'Night ' + unlocked + ' of 12' + (unlocked > count ? ' · tap a glowing window' : ' · see you tomorrow night');
+        } else if (celebrating) status = 'The lights are shining. Merry Christmas ♡';
+        else if (unlocked === NIGHTS && opened[12]) status = 'Tap Merry Christmas for one last surprise.';
+        else status = 'Night ' + unlocked + ' of 12' + (openedToday() ? ' · see you tomorrow night' : ' · open one window today');
 
         var slots = h('div', { class: 'slots' });
         for (var s = 1; s <= NIGHTS; s++) {
@@ -189,10 +209,10 @@
               : h('div', { class: 'slot', text: String(s) }));
           })(s);
         }
-        mount(h('div', null,
+        mount(h('div', { class: 'calendar-page' },
           header('the season of wonder', 'twelve nights for ' + (cal.to || 'you')),
           h('p', { class: 'status', text: status }),
-          building(states, stickers, tap),
+          building(states, stickers, tap, celebrate, celebrating),
           h('section', { class: 'shelf' },
             h('div', { class: 'head' }, h('span', { class: 'hand', text: 'your stickers' }), h('span', { class: 'count', text: count + ' of 12' })),
             slots),
@@ -204,18 +224,30 @@
         showOverlay(letter(cal, n, 'Close', closeOverlay));
       }
       function tap(n, el) {
+        if (opening) return;
         if (opened[n]) return reread(n);
         if (n > unlocked) { toast('Window ' + n + ' lights up on ' + shortDate(nightDate(cal, n))); return; }
+        if (openedToday()) { toast('One new window each day. Come back tomorrow ♡'); return; }
+        opening = true;
         el.classList.add('swinging');
         setTimeout(function () {
           showOverlay(envelope(cal, n, function () {
-            showOverlay(letter(cal, n, preview ? 'Close' : 'Add to my stickers', function () {
-              if (!preview) { opened[n] = 1; store.set(openedKey, opened); }
-              closeOverlay(); render();
-              if (!preview) toast('A ' + (ART.NAMES[stickers[n]] || '') + ' sticker joined your shelf');
-            }));
-          }));
+            if (!preview) { opened[n] = ymd(today()); store.set(openedKey, opened); }
+            showOverlay(letter(cal, n, preview ? 'Close' : 'Back to calendar', closeOverlay), function () { opening = false; render(); });
+          }), function () { opening = false; render(); });
         }, 650);
+      }
+      function celebrate() {
+        if (!preview && unlocked < NIGHTS) { toast('The Christmas lights shine on ' + shortDate(nightDate(cal, NIGHTS))); return; }
+        if (!preview && !opened[12]) { toast('Open window 12 first to light up the house.'); return; }
+        if (celebrating) return;
+        celebrating = true;
+        if (!preview) store.set(finaleKey, true);
+        addSnow(50, true);
+        app.querySelector('.building').classList.add('celebrating');
+        app.querySelector('.wall-greeting').setAttribute('aria-pressed', 'true');
+        app.querySelector('.status').textContent = 'The lights are shining. Merry Christmas ♡';
+        document.body.classList.add('celebrating');
       }
       render();
     }).catch(function (e) {
@@ -235,7 +267,7 @@
     [1, 2, 4, 7, 9].forEach(function (n) { states[n] = 'open'; });
     DEFAULT_STICKERS.forEach(function (k, i) { stickers[i + 1] = k; });
     var mine = store.get('adv-mine', []);
-    mount(h('div', null,
+    mount(h('div', { class: 'calendar-page' },
       header('the season of wonder', 'a twelve night advent calendar'),
       h('p', { class: 'hero-note', text: 'Write twelve little letters, add stickers and photos, and send one link. A new window lights up for them each night before Christmas.' }),
       building(states, stickers, function () { location.hash = '#/new'; }),
