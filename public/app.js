@@ -5,12 +5,13 @@
   var app = document.getElementById('app');
   var overlay = document.getElementById('overlay');
 
-  // Rectangular number cards across the usable brick facade: [night, left%, top%, width%, height%]
-  var LAYOUT = [[7, 10, 25, 18, 10], [3, 32, 25.5, 19, 10], [11, 55, 25.5, 18, 10], [5, 77, 25, 16, 10],
-    [10, 10, 37.5, 18, 10], [2, 32, 37.5, 19, 10], [8, 55, 37.5, 18, 10], [1, 77, 37.5, 16, 10],
-    [4, 22, 50, 15, 10], [12, 39, 50, 16, 10], [9, 57, 50, 16, 10], [6, 76, 50, 17, 10]];
-  var TREE_LIGHTS = [[7, 61], [12, 63], [17, 66], [9, 68], [20, 71], [6, 73], [14, 76], [22, 79], [8, 80], [17, 83], [4, 86], [12, 88], [22, 90], [7, 93], [18, 95]];
-  var HOUSE_GLOWS = [[23, 11, 7, 5], [48, 11, 7, 5], [75, 11, 7, 5], [66, 70, 17, 11], [84, 70, 6, 12]];
+  // Three four-cut photo strips inside the booth: [night, left%, top%, width%, height%]
+  var LAYOUT = [[7, 25.8, 38.3, 13.7, 6.1], [3, 45.8, 38.3, 12.4, 6.1], [11, 65.3, 38.3, 11.8, 6.1],
+    [5, 25.8, 45, 13.7, 6.1], [10, 45.8, 45, 12.4, 6.1], [2, 65.3, 45, 11.8, 6.1],
+    [8, 25.8, 51.8, 13.7, 6.1], [1, 45.8, 51.8, 12.4, 6.1], [4, 65.3, 51.8, 11.8, 6.1],
+    [12, 25.8, 58.5, 13.7, 6.1], [9, 45.8, 58.5, 12.4, 6.1], [6, 65.3, 58.5, 11.8, 6.1]];
+  var TREE_LIGHTS = [[5, 31], [8, 35], [4, 39], [9, 43], [5, 48], [10, 51], [5, 54]];
+  var HOUSE_GLOWS = [[24, 9, 50, 16], [13, 36, 4, 34], [87, 36, 4, 34]];
   var DEFAULT_STICKERS = ['cocoa', 'teddy', 'mitten', 'ginger', 'candle', 'deer', 'globe', 'tree', 'stocking', 'lantern', 'wreath', 'gift'];
   var IDEAS = [
     'Hot cocoa is on me this week. Just say the word.',
@@ -113,7 +114,7 @@
       var n = x[0], st = states[n] || 'locked';
       var b = h('button', {
         class: 'win ' + st, 'data-n': n,
-        'aria-label': 'Window ' + n + (st === 'open' ? ', opened' : st === 'ready' ? ', ready to open' : ', locked'),
+        'aria-label': 'Photo frame ' + n + (st === 'open' ? ', opened' : st === 'ready' ? ', ready to open' : ', locked'),
         style: 'left:' + x[1] + '%;top:' + x[2] + '%;width:' + x[3] + '%;height:' + x[4] + '%',
         onclick: function () { onTap && onTap(n, b); }
       },
@@ -123,14 +124,11 @@
       grid.appendChild(b);
     });
     var greeting = h(onCelebrate ? 'button' : 'div', onCelebrate
-      ? { class: 'wall-greeting', type: 'button', 'aria-label': 'Merry Christmas. Light up the house', 'aria-pressed': celebrating ? 'true' : 'false', onclick: onCelebrate }
+      ? { class: 'wall-greeting', type: 'button', 'aria-label': 'Merry Christmas. Light up the photo booth', 'aria-pressed': celebrating ? 'true' : 'false', onclick: onCelebrate }
       : { class: 'wall-greeting', 'aria-hidden': 'true' },
       h('span', { class: 'wall-greeting-top', text: 'Merry' }),
       h('span', { class: 'wall-greeting-bottom', text: 'Christmas' }));
-    return h('div', { class: 'building' + (celebrating ? ' celebrating' : '') },
-      h('img', { class: 'angel angel-left', src: '/decor/angel-left.webp', alt: '', 'aria-hidden': 'true' }),
-      h('img', { class: 'angel angel-right', src: '/decor/angel-right.webp', alt: '', 'aria-hidden': 'true' }),
-      h('img', { class: 'angel angel-front', src: '/decor/angel-front.webp', alt: '', 'aria-hidden': 'true' }),
+    return h('div', { class: 'building photo-booth' + (celebrating ? ' celebrating' : '') },
       HOUSE_GLOWS.map(function (x) { return h('span', { class: 'house-glow', style: 'left:' + x[0] + '%;top:' + x[1] + '%;width:' + x[2] + '%;height:' + x[3] + '%' }); }),
       TREE_LIGHTS.map(function (x, i) { return h('span', { class: 'tree-light', style: 'left:' + x[0] + '%;top:' + x[1] + '%;--delay:' + (i % 5) * .16 + 's;--bulb:' + ['#ffdb83', '#ef9b76', '#f7ebce', '#a9d3b8'][i % 4] }); }),
       h('span', { class: 'tree-star', 'aria-hidden': 'true' }),
@@ -153,7 +151,7 @@
       h('div', { class: 'post', html: '<svg width="58" height="36" viewBox="0 0 58 36"><circle cx="18" cy="18" r="15" fill="none" stroke="#2E4B6B" stroke-width="1.4"/><path d="M32 10 q6 -4 12 0 t12 0 M32 18 q6 -4 12 0 t12 0 M32 26 q6 -4 12 0 t12 0" fill="none" stroke="#2E4B6B" stroke-width="1.2"/><text x="18" y="21" font-size="7.5" text-anchor="middle" fill="#2E4B6B" font-family="Lora,serif">' + MONTHS[d.getMonth()].slice(0, 3).toUpperCase() + ' ' + d.getDate() + '</text></svg>' }),
       h('div', { class: 'par', text: 'PAR AVION · NIGHT ' + n }),
       h('div', { class: 'to', text: 'To ' + (cal.to || 'you') }),
-      h('div', { class: 'sub', text: 'window ' + n + ', the season of wonder' }),
+      h('div', { class: 'sub', text: 'photo frame ' + n + ', the season of wonder' }),
       h('button', { class: 'btn primary block', style: 'margin-top:20px', onclick: onOpen, text: 'Open the letter' }));
   }
   function photoBlock(night) {
@@ -162,15 +160,17 @@
     if (night.frame === 'oval') return h('div', { class: 'oval' }, img);
     return h('div', { class: 'polaroid' }, h('div', { class: 'tape' }), img, night.caption ? h('div', { class: 'cap', text: night.caption }) : null);
   }
-  function letter(cal, n, actionLabel, onAction) {
+  function letter(cal, n, actionLabel, onAction, reply) {
     var night = cal.nights[n - 1];
     var name = ART.NAMES[night.sticker] || 'little';
     return h('div', { class: 'letter' },
       h('img', { class: 'corner-angel', src: '/decor/angel-front.webp', alt: '', 'aria-hidden': 'true' }),
       night.photo ? photoBlock(night) : h('div', { class: 'big', html: ART.STICKERS[night.sticker] }),
       h('div', { class: 'meta', text: 'night ' + n + ' · ' + longDate(nightDate(cal, n)) + ' · a ' + name + ' sticker for your shelf' }),
-      h('div', { class: 'note' }, 'Dear ' + (cal.to || 'you') + ',\n' + (night.note || 'A little surprise, just for tonight.')),
+      h('p', { class: 'salutation', text: 'Dear ' + (cal.to || 'you') + ',' }),
+      h('div', { class: 'note', text: night.note || 'A little surprise, just for tonight.' }),
       h('div', { class: 'sign', text: 'love, ' + (cal.from || 'me') }),
+      reply,
       h('button', { class: 'btn primary block', style: 'margin-top:10px', onclick: onAction, text: actionLabel }));
   }
 
@@ -187,19 +187,43 @@
       var stickers = {};
       cal.nights.forEach(function (x, i) { stickers[i + 1] = x.sticker; });
       function openedToday() { return !preview && Object.keys(opened).some(function (n) { return opened[n] === ymd(today()); }); }
+      function replyPanel(n) {
+        var name = h('input', { class: 'reply-input', maxlength: 40, placeholder: 'Your name (optional)', 'aria-label': 'Your name' });
+        name.value = cal.to || '';
+        var message = h('textarea', { class: 'reply-input reply-text', rows: 3, maxlength: 500, placeholder: 'Write a little note back…', 'aria-label': 'Your reply' });
+        var feedback = h('div', { class: 'reply-feedback', role: 'status', 'aria-live': 'polite', text: preview ? 'Preview only — your note will not be sent.' : '' });
+        var send = h('button', { type: 'button', class: 'btn primary block', text: preview ? 'Send note (preview)' : 'Send note', onclick: function () {
+          var text = message.value.trim();
+          if (!text) { feedback.textContent = 'Write a note before sending.'; message.focus(); return; }
+          send.disabled = true; send.textContent = 'Sending…'; feedback.textContent = '';
+          api('POST', '/api/calendars/' + id + '/messages', { night: n, name: name.value.trim(), text: text }).then(function () {
+            message.value = '';
+            feedback.textContent = 'Your note was sent ♡';
+            send.textContent = 'Sent';
+          }).catch(function (e) {
+            feedback.textContent = e.status === 429 ? e.message : 'Could not send your note. Please try again.';
+            send.disabled = false; send.textContent = 'Send note';
+          });
+        } });
+        if (preview) { name.disabled = true; message.disabled = true; send.disabled = true; }
+        return h('section', { class: 'reply-panel' },
+          h('div', { class: 'reply-heading', text: 'a note back ♡' }),
+          h('p', { class: 'reply-hint', text: 'Send a little message to ' + (cal.from || 'your friend') + '.' }),
+          name, message, send, feedback);
+      }
 
       function render() {
         var states = {};
         for (var n = 1; n <= NIGHTS; n++) states[n] = opened[n] ? 'open' : n <= unlocked && !openedToday() ? 'ready' : 'locked';
         var count = Object.keys(opened).length;
         var status;
-        if (preview) status = 'Preview: every window is unlocked. Tap Merry Christmas to see the finale. Nothing is saved.';
+        if (preview) status = 'Preview: every photo frame is unlocked. Tap Merry Christmas to see the finale. Nothing is saved.';
         else if (unlocked === 0) {
           var days = Math.round((parseDay(cal.start) - today()) / 86400000);
-          status = 'The first window lights up ' + (days === 1 ? 'tomorrow' : 'in ' + days + ' days') + ', ' + shortDate(parseDay(cal.start)) + '.';
+          status = 'The first photo frame lights up ' + (days === 1 ? 'tomorrow' : 'in ' + days + ' days') + ', ' + shortDate(parseDay(cal.start)) + '.';
         } else if (celebrating) status = 'The lights are shining. Merry Christmas ♡';
         else if (unlocked === NIGHTS && opened[12]) status = 'Tap Merry Christmas for one last surprise.';
-        else status = 'Night ' + unlocked + ' of 12' + (openedToday() ? ' · see you tomorrow night' : ' · open one window today');
+        else status = 'Night ' + unlocked + ' of 12' + (openedToday() ? ' · see you tomorrow night' : ' · open one photo frame today');
 
         var slots = h('div', { class: 'slots' });
         for (var s = 1; s <= NIGHTS; s++) {
@@ -221,25 +245,25 @@
             preview ? h('a', { class: 'link', href: '#/', text: 'Back' }) : h('a', { class: 'link', href: '#/', text: 'Make one for a friend' }))));
       }
       function reread(n) {
-        showOverlay(letter(cal, n, 'Close', closeOverlay));
+        showOverlay(letter(cal, n, 'Close', closeOverlay, replyPanel(n)));
       }
       function tap(n, el) {
         if (opening) return;
         if (opened[n]) return reread(n);
-        if (n > unlocked) { toast('Window ' + n + ' lights up on ' + shortDate(nightDate(cal, n))); return; }
-        if (openedToday()) { toast('One new window each day. Come back tomorrow ♡'); return; }
+        if (n > unlocked) { toast('Photo frame ' + n + ' lights up on ' + shortDate(nightDate(cal, n))); return; }
+        if (openedToday()) { toast('One new photo frame each day. Come back tomorrow ♡'); return; }
         opening = true;
         el.classList.add('swinging');
         setTimeout(function () {
           showOverlay(envelope(cal, n, function () {
             if (!preview) { opened[n] = ymd(today()); store.set(openedKey, opened); }
-            showOverlay(letter(cal, n, preview ? 'Close' : 'Back to calendar', closeOverlay), function () { opening = false; render(); });
+            showOverlay(letter(cal, n, preview ? 'Close' : 'Back to calendar', closeOverlay, replyPanel(n)), function () { opening = false; render(); });
           }), function () { opening = false; render(); });
         }, 650);
       }
       function celebrate() {
         if (!preview && unlocked < NIGHTS) { toast('The Christmas lights shine on ' + shortDate(nightDate(cal, NIGHTS))); return; }
-        if (!preview && !opened[12]) { toast('Open window 12 first to light up the house.'); return; }
+        if (!preview && !opened[12]) { toast('Open photo frame 12 first to light up the booth.'); return; }
         if (celebrating) return;
         celebrating = true;
         if (!preview) store.set(finaleKey, true);
@@ -257,8 +281,27 @@
   }
 
   // ---------- landing ----------
+  function viewBoothPassage(onEnter) {
+    var entered = false;
+    var timer;
+    function finish() {
+      if (entered) return;
+      entered = true;
+      clearTimeout(timer);
+      onEnter();
+    }
+    mount(h('button', { class: 'intro booth-passage', type: 'button', 'aria-label': 'Enter the Christmas photo booth', onclick: finish },
+      h('span', { class: 'passage-hint', text: 'Step inside…' })));
+    timer = setTimeout(finish, window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 1050);
+  }
   function viewIntro(onEnter) {
-    mount(h('button', { class: 'intro', type: 'button', 'aria-label': 'The season of wonder. Enter the twelve-night advent calendar', onclick: onEnter },
+    var skaters = ['cream', 'olive', 'tan', 'charcoal', 'burgundy', 'navy'].map(function (name) {
+      return h('span', { class: 'rink-skater rink-skater-' + name },
+        h('span', { class: 'rink-skater-frame' }));
+    });
+    mount(h('button', { class: 'intro', type: 'button', 'aria-label': 'The season of wonder. Enter the twelve-night photo calendar', onclick: function () { viewBoothPassage(onEnter); } },
+      h('span', { class: 'rink-scene', 'aria-hidden': 'true' }, skaters),
+      h('span', { class: 'intro-title', text: 'The season of wonder' }),
       h('span', { class: 'intro-enter', text: 'Tap anywhere to begin' })));
   }
 
@@ -269,7 +312,7 @@
     var mine = store.get('adv-mine', []);
     mount(h('div', { class: 'calendar-page' },
       header('the season of wonder', 'a twelve night advent calendar'),
-      h('p', { class: 'hero-note', text: 'Write twelve little letters, add stickers and photos, and send one link. A new window lights up for them each night before Christmas.' }),
+      h('p', { class: 'hero-note', text: 'Write twelve little letters, add stickers and photos, and send one link. A new photo frame lights up for them each night before Christmas.' }),
       building(states, stickers, function () { location.hash = '#/new'; }),
       h('div', { class: 'shelf' },
         h('a', { class: 'btn primary block', href: '#/new', text: 'Make one for someone ♡' }),
@@ -349,6 +392,38 @@
       var errEl = h('div', { class: 'err', role: 'alert' });
       var cards = h('div');
       var noteFields = [];
+      var inboxList = h('div', { class: 'inbox-list', 'aria-live': 'polite', text: 'Loading notes…' });
+      function loadMessages() {
+        return api('GET', '/api/calendars/' + id + '/messages', null, key).then(function (result) {
+          inboxList.innerHTML = '';
+          if (!result.messages.length) {
+            inboxList.appendChild(h('p', { class: 'inbox-empty', text: 'No notes yet. Replies to your letters will appear here.' }));
+            return;
+          }
+          result.messages.forEach(function (message) {
+            var date = new Date(message.createdAt);
+            var dateLabel = isNaN(date.getTime()) ? '' : shortDate(date);
+            inboxList.appendChild(h('article', { class: 'inbox-note' },
+              h('div', { class: 'inbox-meta' },
+                h('strong', { text: message.name || cal.to || 'a friend' }),
+                h('span', { text: 'Night ' + message.night + (dateLabel ? ' · ' + dateLabel : '') })),
+              h('p', { text: message.text }),
+              h('button', { type: 'button', class: 'link', text: 'Delete note', onclick: function () {
+                if (!window.confirm('Delete this note?')) return;
+                api('DELETE', '/api/calendars/' + id + '/messages/' + message.id, null, key).then(loadMessages).catch(function () {
+                  toast('Could not delete the note. Try again.');
+                });
+              } })));
+          });
+        }).catch(function (e) {
+          inboxList.textContent = e.status === 403 ? 'This edit link is not valid.' : 'Could not load notes. Try Refresh.';
+        });
+      }
+      var inbox = h('section', { class: 'inbox' },
+        h('div', { class: 'sectionhead' },
+          h('span', { text: 'NOTES BACK TO YOU' }),
+          h('button', { type: 'button', class: 'link', onclick: loadMessages, text: 'Refresh' })),
+        inboxList);
 
       function nightCard(i) {
         var night = data.nights[i], n = i + 1;
@@ -420,7 +495,7 @@
         if (!/^\d{4}-\d{2}-\d{2}$/.test(start.value)) return;
         data.start = start.value; endHint.textContent = endText(); drawCards(); changed();
       });
-      function endText() { return 'One window lights up each night, ending ' + shortDate(addDays(parseDay(data.start), NIGHTS - 1)) + '.'; }
+      function endText() { return 'One photo frame lights up each night, ending ' + shortDate(addDays(parseDay(data.start), NIGHTS - 1)) + '.'; }
       var endHint = h('div', { class: 'hint', text: endText() });
 
       function fillIdeas() {
@@ -453,15 +528,17 @@
         header('make one ♡', 'a twelve night calendar'),
         h('div', { class: 'editor-cat-wrap' }, h('img', { class: 'editor-cat', src: '/stickers/cat.webp', alt: 'A Christmas cat wrapped in lights' })),
         h('div', { class: 'pad' },
+          inbox,
           h('label', { class: 'lbl', for: 'f-to', text: 'For' }), to,
           h('label', { class: 'lbl', for: 'f-from', text: 'From' }), from,
           h('label', { class: 'lbl', for: 'f-start', text: 'Night 1 opens on' }), start, endHint,
-          h('div', { class: 'sectionhead' }, h('span', { text: '12 WINDOWS' }), h('button', { type: 'button', class: 'link', onclick: fillIdeas, text: 'Fill empty with ideas' })),
+          h('div', { class: 'sectionhead' }, h('span', { text: '12 PHOTO FRAMES' }), h('button', { type: 'button', class: 'link', onclick: fillIdeas, text: 'Fill empty with ideas' })),
           cards),
         h('div', { class: 'savebar' }, savedEl, errEl,
           h('div', { class: 'btns' },
             h('button', { type: 'button', class: 'btn', onclick: preview, text: 'Preview' }),
             h('button', { type: 'button', class: 'btn primary', onclick: finish, text: 'Create link' })))));
+      loadMessages();
     }).catch(function (e) {
       mount(h('div', null, header('oh no', ''), h('p', { class: 'hero-note', text: e.status === 404 ? 'This calendar does not exist anymore.' : 'Could not load the calendar. Check your connection.' }),
         h('div', { class: 'pad' }, h('a', { class: 'btn block', href: '#/', text: 'Go home' }))));
@@ -485,7 +562,7 @@
         t.remove();
       }
       var shareBtn = navigator.share ? h('button', { class: 'btn primary', text: 'Share…', onclick: function () {
-        navigator.share({ title: 'The Season of Wonder', text: 'I made you a 12-night advent calendar ♡ One window lights up each night.', url: link }).catch(function () {});
+        navigator.share({ title: 'The Season of Wonder', text: 'I made you a 12-night advent calendar ♡ One photo frame lights up each night.', url: link }).catch(function () {});
       } }) : null;
       mount(h('div', null,
         header('all wrapped ♡', 'ready to send'),
@@ -495,7 +572,7 @@
             h('div', { class: 'par', text: 'PAR AVION' }),
             h('div', { class: 'to', text: 'To ' + (cal.to || 'you') }),
             h('div', { class: 'sub', text: '12 letters inside, from ' + (cal.from || 'me') })),
-          h('p', { class: 'hero-note', style: 'margin:0 0 16px', text: 'The first window lights up on ' + shortDate(parseDay(cal.start)) + '. Anyone with this link can open it.' }),
+          h('p', { class: 'hero-note', style: 'margin:0 0 16px', text: 'The first photo frame lights up on ' + shortDate(parseDay(cal.start)) + '. Anyone with this link can open it.' }),
           h('div', { class: 'linkbox', text: link }),
           h('div', { class: 'stack', style: 'margin-top:12px' },
             shareBtn,

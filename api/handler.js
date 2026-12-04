@@ -46,6 +46,26 @@ const store = {
     }
     await redis('INCR', 'photocount:' + id);
   },
+  async listMessages(id) {
+    const items = await redis('LRANGE', 'messages:' + id, 0, -1);
+    return (items || []).map((item) => JSON.parse(item));
+  },
+  async addMessage(id, message, visitor) {
+    const allowed = await redis('SET', 'message-rate:' + id + ':' + visitor, '1', 'EX', 30, 'NX');
+    if (allowed !== 'OK') return 'rate';
+    const listKey = 'messages:' + id;
+    if (Number(await redis('LLEN', listKey)) >= 200) return 'full';
+    await redis('LPUSH', listKey, JSON.stringify(message));
+    return null;
+  },
+  async deleteMessage(id, messageId) {
+    const listKey = 'messages:' + id;
+    const items = await redis('LRANGE', listKey, 0, -1);
+    const found = (items || []).find((item) => JSON.parse(item).id === messageId);
+    if (!found) return false;
+    await redis('LREM', listKey, 1, found);
+    return true;
+  },
 };
 
 async function servePhoto(name, res) {
@@ -87,6 +107,7 @@ module.exports = async (req, res) => {
       method: req.method,
       pathname: '/api/' + p,
       key: req.headers['x-edit-key'],
+      requester: String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || req.socket.remoteAddress || '').split(',')[0].trim(),
       readBody: (limit) => streamBody(req, limit),
       store,
     });

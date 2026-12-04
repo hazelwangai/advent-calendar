@@ -2,8 +2,12 @@
   --night: #3A3428; --night-2: #2F2A21; --panel: #443C2F; --line: #6C5B44;
   --cream: #F3E6CC; --muted: #D9C9A6; --gold: #F2C97A; --red: #B53C2B; --ink: #4A2C17;
   --stone: #857257; --frame: #CDBB98; --glass: #2F2C27; --snow: #E6DECF;
-  --f-title: 'Berkshire Swash', 'Songti SC', serif;
-  --f-body: 'Lora', 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  --f-title: 'Lora', 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  --f-ui: system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --f-rounded: ui-rounded, 'Arial Rounded MT Bold', 'PingFang SC', 'Apple SD Gothic Neo', 'Microsoft YaHei', 'Malgun Gothic', 'Trebuchet MS', sans-serif;
+  --f-index: ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace;
+  --f-body: var(--f-ui);
+  --f-letter: var(--f-title);
   --f-hand: 'Nanum Pen Script', 'Kaiti SC', 'STKaiti', 'KaiTi', cursive;
   color-scheme: dark;
 }
@@ -31,9 +35,10 @@ body.calendar-view:not(.celebrating) #snow { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .flake { display: none; } .win.ready .glass, .tw { animation: none !important; } }
 
 /* type */
-.title { font-family: var(--f-title); color: var(--gold); text-align: center; font-size: 40px; line-height: 1.05; margin: 0; font-weight: 400; }
-.kicker { text-align: center; font-size: 12px; letter-spacing: .18em; color: var(--muted); margin-top: 8px; text-transform: uppercase; }
-.hand { font-family: var(--f-hand); }
+.title { font-family: var(--f-title); color: var(--gold); text-align: center; font-size: 40px; line-height: 1.12; margin: 0; font-weight: 400; letter-spacing: -.035em; text-wrap: balance; }
+.kicker { text-align: center; font-size: 12px; letter-spacing: .14em; font-weight: 600; color: var(--muted); margin-top: 10px; text-transform: uppercase; }
+.hand { font-family: var(--f-hand); font-weight: 400; line-height: 1.1; }
+.kicker, .lbl, .sectionhead > span { font-family: var(--f-rounded); }
 header.top { padding: 30px 18px 22px; }
 
 /* buttons + inputs */
@@ -47,7 +52,7 @@ header.top { padding: 30px 18px 22px; }
 .field { width: 100%; background: var(--glass); border: 1px solid var(--line); border-radius: 6px; padding: 10px 11px; font-size: 16px; color: var(--cream); }
 .field:focus { outline: 2px solid var(--gold); outline-offset: 0; border-color: transparent; }
 textarea.field { resize: vertical; min-height: 76px; line-height: 1.5; }
-label.lbl { display: block; font-size: 13px; font-style: italic; color: var(--muted); margin: 14px 0 6px; }
+label.lbl { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
 .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
 .err { font-size: 13px; color: #FF9C8A; margin-top: 8px; }
 
@@ -60,7 +65,7 @@ label.lbl { display: block; font-size: 13px; font-style: italic; color: var(--mu
 .building .angel-front { top: auto; bottom: 32%; right: 1%; width: 58px; height: 58px; transform: rotate(8deg); }
 .wall-greeting { position: absolute; left: 23%; top: 63.5%; width: 31%; height: 11.8%; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0 3%; color: #96362c; background: #efdfbd url('/decor/greeting-frame.svg') center / 100% 100% no-repeat; border: 0; box-shadow: 0 3px 6px rgba(55, 29, 19, .36); transform: rotate(-.55deg); text-align: center; }
 .wall-greeting::after { content: ''; position: absolute; inset: 0; background: url('/decor/paper-grain.png') repeat; opacity: .55; pointer-events: none; }
-.wall-greeting-top { position: relative; z-index: 1; font-family: Georgia, serif; font-size: clamp(19px, 2.2vw, 29px); line-height: 1.05; }
+.wall-greeting-top { position: relative; z-index: 1; font-family: var(--f-title); font-size: clamp(19px, 2.2vw, 29px); line-height: 1.05; }
 .wall-greeting-bottom { position: relative; z-index: 1; font-family: var(--f-hand); font-size: clamp(23px, 3.6vw, 46px); line-height: .82; color: #315c45; }
 button.wall-greeting { cursor: pointer; }
 button.wall-greeting:focus-visible { outline: 3px solid #ffe4a1; outline-offset: 3px; }
@@ -184,7 +189,7 @@ button.wall-greeting:hover { filter: brightness(1.08); }
 .slot img { width: 38px; height: 38px; object-fit: contain; }
 .foot { background: var(--night-2); text-align: center; padding: 6px 18px 30px; color: var(--muted); }
 .foot .hand { font-size: 26px; color: var(--gold); }
-.status { text-align: center; font-size: 14px; font-style: italic; color: var(--muted); margin: 0 18px 4px; }
+.status { text-align: center; font-size: 14px; line-height: 1.5; color: var(--muted); margin: 0 18px 4px; }
 @media (max-width: 700px) {
   #app.calendar-mode { background: linear-gradient(180deg, #123039, #20332e 72%, #122a2b); }
   .calendar-page { padding: 0 8px calc(24px + env(safe-area-inset-bottom)); }
@@ -204,22 +209,30 @@ button.wall-greeting:hover { filter: brightness(1.08); }
 .env .stamp svg { height: 42px; }
 .env .stamp img { width: 42px; height: 42px; object-fit: contain; }
 .env .post { position: absolute; right: 52px; top: 22px; opacity: .55; }
-.env .par { font-size: 11px; letter-spacing: .16em; color: #2E4B6B; }
+.env .par { font: 600 11px var(--f-index); letter-spacing: .14em; color: #2E4B6B; }
 .env .to { font-family: var(--f-hand); font-size: 44px; line-height: 1; margin: 36px 0 2px 22px; }
 .env .sub { font-size: 13px; font-style: italic; margin-left: 24px; color: #8A6E4B; }
-.letter { position: relative; background: #FBF4E4; color: var(--ink); border-radius: 3px; padding: 22px 20px 18px; transform: rotate(.8deg);
-  background-image: repeating-linear-gradient(transparent 0 29px, #EADFC6 29px 30px); }
+.letter { position: relative; background: #FBF4E4; color: var(--ink); border-radius: 3px; padding: 22px 20px 18px; transform: rotate(.8deg); }
 .letter .cornerbow { position: absolute; left: -16px; top: -24px; width: 62px; transform: rotate(-14deg); }
 .letter .corner-angel { position: absolute; left: -20px; top: -40px; width: 84px; height: 84px; object-fit: contain; pointer-events: none; transform: rotate(-10deg); }
 .letter .big { text-align: center; margin: 4px 0 2px; }
 .letter .big svg { height: 104px; }
 .letter .big img { width: 118px; height: 118px; object-fit: contain; }
-.letter .meta { font-size: 12px; font-style: italic; color: #8A6E4B; text-align: center; margin-bottom: 12px; }
-.letter .note { font-family: var(--f-hand); font-size: 25px; line-height: 30px; white-space: pre-wrap; word-wrap: break-word; }
+.letter .meta { font: 600 12px/1.5 var(--f-rounded); color: #6f583e; text-align: center; border-bottom: 1px solid #ddcdb1; padding-bottom: 10px; margin-bottom: 16px; }
+.letter .salutation { font: 400 32px/1.1 var(--f-hand); color: var(--red); margin: 0 0 8px; overflow-wrap: anywhere; }
+.letter .note { font-family: var(--f-letter); font-size: 17px; line-height: 1.65; white-space: pre-wrap; word-wrap: break-word; }
 .letter .sign { font-family: var(--f-hand); font-size: 28px; text-align: right; color: var(--red); margin-top: 6px; }
+.reply-panel { margin-top: 20px; padding: 14px; background: #efe1c4; border: 1px solid #c9aa79; border-radius: 4px; box-shadow: 0 2px 7px rgba(74, 44, 23, .15); transform: rotate(-.5deg); }
+.reply-heading { font: 400 29px/1.05 var(--f-hand); color: #a13e32; }
+.reply-hint { margin: 4px 0 10px; font-size: 12px; line-height: 1.4; color: #6f583e; }
+.reply-input { display: block; width: 100%; margin: 0 0 8px; padding: 9px 10px; border: 1px solid #bd9e71; border-radius: 3px; background: #fff8e9; color: #4a2c17; font-size: 16px; line-height: 1.45; }
+.reply-input:focus-visible { outline: 2px solid #a94736; outline-offset: 1px; }
+.reply-text { min-height: 88px; resize: vertical; }
+.reply-panel .btn { margin-top: 2px; }
+.reply-feedback { min-height: 18px; margin-top: 7px; font-size: 12px; color: #684e36; }
 .polaroid { background: #fff; padding: 8px 8px 30px; width: 70%; margin: 6px auto 16px; transform: rotate(-3deg); box-shadow: 0 2px 8px rgba(0,0,0,.25); position: relative; }
 .polaroid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #C9B48F; }
-.polaroid .cap { position: absolute; left: 6px; right: 6px; bottom: 4px; text-align: center; font-family: var(--f-hand); font-size: 22px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.polaroid .cap { position: absolute; left: 6px; right: 6px; bottom: 4px; text-align: center; font-family: var(--f-hand); font-size: 21px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .polaroid .tape { position: absolute; top: -10px; left: 50%; width: 60px; height: 18px; margin-left: -30px; background: rgba(240,220,170,.78); transform: rotate(4deg); }
 .oval { width: 62%; aspect-ratio: 4 / 5; margin: 8px auto 16px; border-radius: 50%; padding: 10px; background: #C9973A; box-shadow: inset 0 0 0 3px #E8C26A, inset 0 0 0 6px #9C6E22, 0 2px 8px rgba(0,0,0,.25); }
 .oval img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #C9B48F; }
@@ -233,6 +246,7 @@ button.wall-greeting:hover { filter: brightness(1.08); }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
 .card .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 8px; }
 .card .row b { font-weight: 600; }
+.card .row i, .inbox-meta time { font: 12px/1.4 var(--f-index); color: inherit; }
 .card .row i { color: var(--muted); }
 .picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
 .picker button { height: 48px; border-radius: 6px; border: 1px solid transparent; background: none; padding: 2px; display: flex; align-items: center; justify-content: center; }
@@ -247,8 +261,17 @@ button.wall-greeting:hover { filter: brightness(1.08); }
 .seg button { background: none; border: 0; padding: 6px 10px; font-size: 12px; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: #4F4535; color: var(--gold); }
 .sectionhead { display: flex; justify-content: space-between; align-items: center; margin: 22px 0 10px; }
-.sectionhead span { font-size: 12px; letter-spacing: .18em; }
+.sectionhead span { font-size: 12px; font-weight: 650; letter-spacing: .12em; }
 .sectionhead .link { color: var(--gold); }
+.inbox { margin: 0 0 24px; }
+.inbox .sectionhead { margin-top: 2px; }
+.inbox-list { max-height: 360px; overflow-y: auto; }
+.inbox-empty { margin: 0; padding: 16px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.inbox-note { margin: 0 0 10px; padding: 13px 14px; background: #f1e5cf; color: var(--ink); border: 1px solid #d1b98c; border-radius: 3px; box-shadow: 0 2px 7px rgba(0,0,0,.17); }
+.inbox-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12px; color: #735a3c; }
+.inbox-meta strong { font-size: 14px; color: #8d3d30; overflow-wrap: anywhere; }
+.inbox-note p { margin: 10px 0; font-family: var(--f-letter); font-size: 16px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.inbox-note .link { color: #934236; }
 .savebar { position: sticky; bottom: 0; z-index: 5; background: linear-gradient(transparent, var(--night) 30%); padding: 26px 18px calc(14px + env(safe-area-inset-bottom)); }
 .savebar .btns { display: flex; gap: 10px; }
 .savebar .btns .btn { flex: 1; }
@@ -261,10 +284,107 @@ button.wall-greeting:hover { filter: brightness(1.08); }
 @media (max-aspect-ratio: 4/5) { .intro { background-image: linear-gradient(180deg, rgba(15,25,24,.04), rgba(15,25,24,.02) 52%, rgba(15,25,24,.2)), url('/decor/welcome-night-v2.webp'); } }
 .editor-cat-wrap { display: flex; justify-content: center; margin: -5px 0 6px; }
 .editor-cat { width: 116px; height: 116px; object-fit: contain; filter: drop-shadow(0 6px 9px rgba(0,0,0,.25)); }
-.hero-note { text-align: center; font-style: italic; color: var(--muted); margin: 18px 26px; line-height: 1.6; }
+.hero-note { font-family: var(--f-letter); text-align: center; color: var(--muted); margin: 18px 26px; line-height: 1.6; }
 .mine { margin-top: 26px; }
 .mine a { display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--line); color: var(--cream); text-decoration: none; font-size: 15px; }
-.linkbox { background: var(--glass); border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 13px; color: var(--muted); word-break: break-all; user-select: all; }
+.linkbox { font-family: var(--f-index); background: var(--glass); border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 13px; color: var(--muted); word-break: break-all; user-select: all; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
 .paper { background: #F3E8D2; color: var(--ink); border-radius: 4px; padding: 14px 16px; font-size: 14px; line-height: 1.55; transform: rotate(.6deg); }
 .paper .link { color: var(--red); }
+
+/* Seoul rink cover and four-cut photo booth calendar. */
+#app.calendar-mode { background: radial-gradient(ellipse at 50% 12%, #5c6885 0%, #35445e 55%, #202d46 100%); }
+.calendar-page .building.photo-booth { width: min(720px, 100%); min-height: 0; margin: 12px auto 0; box-shadow: 0 12px 36px rgba(8, 18, 38, .35); }
+.building.photo-booth { min-height: 0; background-image: url('/decor/seoul-photo-booth-v1.webp'); }
+.building.photo-booth .angel { display: none; }
+.building.photo-booth .win { min-width: 0; min-height: 0; filter: none; transform: none; }
+.building.photo-booth .win .glass { margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.building.photo-booth .win .glass::after { opacity: .2; }
+.building.photo-booth .win .lit { background: #f3dfb6; }
+.building.photo-booth .win .shutter { background: transparent; background-image: none; border: 0; box-shadow: none; }
+.building.photo-booth .win .shutter span { font-family: var(--f-rounded); font-size: clamp(19px, 3vw, 38px); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: #3e5c4b; text-shadow: none; }
+.building.photo-booth .win:nth-child(3n + 2) .shutter span { color: #975747; }
+.building.photo-booth .win:nth-child(3n) .shutter span { color: #506585; }
+.building.photo-booth .win[data-n="10"] .shutter span,
+.building.photo-booth .win[data-n="11"] .shutter span,
+.building.photo-booth .win[data-n="12"] .shutter span { font-size: clamp(17px, 2.7vw, 34px); }
+.building.photo-booth .tree-star { left: 93.5%; top: 17%; width: 4.5%; }
+.building.photo-booth .tree-light { width: .9%; }
+.building.photo-booth .wall-greeting { left: 24%; top: 73%; width: 38%; height: 7%; padding: 0 2%; background: #efe0bb url('/decor/greeting-frame.svg') center / 100% 100% no-repeat; box-shadow: 0 2px 4px rgba(46, 22, 17, .32); }
+.building.photo-booth .wall-greeting-top { font-size: clamp(17px, 2.2vw, 29px); }
+.building.photo-booth .wall-greeting-bottom { font-size: clamp(22px, 3.1vw, 40px); }
+.calendar-page .shelf, .calendar-page .foot { width: min(720px, 100%); }
+
+.intro { position: relative; isolation: isolate; justify-content: space-between; overflow: hidden; padding: 30px 16px calc(22px + env(safe-area-inset-bottom)); background: #303d5a; }
+.intro::before, .intro::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.intro::before { background: url('/decor/seoul-rink-cover-v1.webp') center / cover no-repeat; filter: blur(18px) brightness(.5); transform: scale(1.07); }
+.intro::after { background: linear-gradient(180deg, rgba(18, 27, 51, .35), transparent 25%, transparent 78%, rgba(18, 27, 51, .3)), url('/decor/seoul-rink-cover-v1.webp') center / contain no-repeat; }
+.intro-title, .intro-enter { position: relative; z-index: 1; }
+.intro-title { display: block; max-width: 540px; font: 400 clamp(54px, 7vw, 88px)/.93 var(--f-hand); letter-spacing: 0; text-wrap: balance; color: #fff0cc; text-shadow: 0 2px 12px #172540, 0 0 20px #172540; }
+.intro-enter { margin-top: auto; padding: 0; background: none; border: 0; color: #fff5df; font-size: 14px; text-shadow: 0 2px 8px #16243b; }
+@media (max-width: 700px) {
+  .intro { padding-top: calc(22px + env(safe-area-inset-top)); }
+  .intro::after { background-size: 100% 100%, cover; }
+  .intro-title { font-size: clamp(48px, 13vw, 66px); }
+  .calendar-page .building.photo-booth, .calendar-page .shelf, .calendar-page .foot { width: 100%; }
+  .building.photo-booth .wall-greeting-top { font-size: 15px; }
+  .building.photo-booth .wall-greeting-bottom { font-size: 24px; }
+}
+
+/* The Christmas plaid booth and its functional twelve-frame preview screen. */
+.building.photo-booth { background-image: url('/decor/seoul-photo-booth-interior-v3.webp'); }
+.building.photo-booth .wall-greeting { left: 32%; top: 82%; width: 36%; height: 6%; }
+.building.photo-booth .wall-greeting-top { font-size: clamp(15px, 1.8vw, 24px); }
+.building.photo-booth .wall-greeting-bottom { font-size: clamp(19px, 2.6vw, 34px); }
+.building.photo-booth .tree-star { left: 4.3%; top: 33.5%; width: 3.2%; }
+.building.photo-booth .tree-light { width: .8%; }
+.building.photo-booth .win:not(.open):not(.swinging) .lit { visibility: hidden; }
+.booth-passage::before { background-image: url('/decor/seoul-photo-booth-exterior-v3.webp'); }
+.booth-passage::after { background-image: linear-gradient(180deg, rgba(18, 27, 51, .16), transparent 25%, transparent 78%, rgba(18, 27, 51, .26)), url('/decor/seoul-photo-booth-exterior-v3.webp'); }
+.passage-hint { position: relative; z-index: 1; display: block; margin: auto auto 0; font-family: var(--f-body); font-size: 14px; color: #fff6e4; text-shadow: 0 2px 8px #182239; }
+
+/* The rink is a clean painted plate; each skater has four transparent stride drawings. */
+.intro:not(.booth-passage)::before { background-image: url('/decor/seoul-rink-clean-v2.webp'); }
+.intro:not(.booth-passage)::after { z-index: 2; background: linear-gradient(180deg, rgba(18, 27, 51, .3), transparent 22%, transparent 80%, rgba(18, 27, 51, .2)); }
+.intro-title, .intro-enter { z-index: 3; }
+.rink-scene { position: absolute; z-index: 1; top: 50%; left: 50%; height: 100%; width: auto; aspect-ratio: 2 / 3; transform: translate(-50%, -50%); background: url('/decor/seoul-rink-clean-v2.webp') center / 100% 100% no-repeat; pointer-events: none; }
+.rink-skater { position: absolute; display: block; aspect-ratio: 543 / 724; animation: rinkGlide 5s ease-in-out infinite alternate; }
+.rink-skater-frame { display: block; width: 100%; height: 100%; background-repeat: no-repeat; background-size: 400% 100%; animation: rinkStride 1.12s step-end infinite; }
+.rink-skater-cream { left: 12.5%; top: 65%; width: 22%; animation-duration: 5.4s; }
+.rink-skater-olive { left: 6%; top: 59%; width: 11%; animation-duration: 4.7s; animation-delay: -.8s; }
+.rink-skater-tan { left: 29.5%; top: 56.4%; width: 6%; animation-duration: 6.2s; animation-delay: -2s; }
+.rink-skater-charcoal { left: 67.5%; top: 60%; width: 12%; animation-duration: 5.8s; animation-delay: -1.2s; }
+.rink-skater-burgundy { left: 76%; top: 60.7%; width: 11.5%; animation-duration: 5.8s; animation-delay: -1.2s; }
+.rink-skater-navy { left: 88.5%; top: 57.5%; width: 8.5%; animation-duration: 6.5s; animation-delay: -2.6s; }
+.rink-skater-cream .rink-skater-frame { background-image: url('/decor/skater-cream-four-frames.webp'); }
+.rink-skater-olive .rink-skater-frame { background-image: url('/decor/skater-olive-four-frames.webp'); }
+.rink-skater-tan .rink-skater-frame { background-image: url('/decor/skater-tan-four-frames.webp'); }
+.rink-skater-charcoal .rink-skater-frame { background-image: url('/decor/skater-charcoal-four-frames.webp'); }
+.rink-skater-burgundy .rink-skater-frame { background-image: url('/decor/skater-burgundy-four-frames.webp'); }
+.rink-skater-navy .rink-skater-frame { background-image: url('/decor/skater-navy-four-frames.webp'); }
+@keyframes rinkStride {
+  0%, 24.9% { background-position: 0 0; }
+  25%, 49.9% { background-position: 33.333% 0; }
+  50%, 74.9% { background-position: 66.667% 0; }
+  75%, 100% { background-position: 100% 0; }
+}
+@keyframes rinkGlide { from { transform: translateX(-4px); } to { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .rink-skater, .rink-skater-frame { animation: none; } }
+
+/* Welcome people through the open curtain, then show the Christmas four-cut interior. */
+.building.photo-booth { background-image: url('/decor/seoul-photo-booth-interior-v4.webp'); }
+.booth-passage::before { background-image: url('/decor/seoul-photo-booth-exterior-v4.webp'); }
+.booth-passage::after { background-image: linear-gradient(180deg, rgba(18, 27, 51, .16), transparent 25%, transparent 78%, rgba(18, 27, 51, .26)), url('/decor/seoul-photo-booth-exterior-v4.webp'); }
+
+/* Rounded lettering for photo labels and short controls. */
+.calendar-page .shelf .count, .saved {
+  font-family: var(--f-rounded);
+  font-variant-numeric: tabular-nums;
+}
+.btn, .link, .upload, .seg button, .intro-enter {
+  font-family: var(--f-rounded);
+  font-weight: 600;
+}
+.passage-hint { font: 400 26px/1.1 var(--f-hand); }
+textarea.field, .reply-text { font-family: var(--f-letter); }
+.btn, .field { line-height: 1.35; }
