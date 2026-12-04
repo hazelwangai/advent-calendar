@@ -371,6 +371,20 @@ button.wall-greeting:hover { filter: brightness(1.08); }
 @keyframes rinkGlide { from { transform: translateX(-4px); } to { transform: translateX(6px); } }
 @media (prefers-reduced-motion: reduce) { .rink-skater, .rink-skater-frame { animation: none; } }
 
+/* Wide screens (laptops, desktops): the portrait rink fills the whole window instead of sitting
+   in a column. Its middle band (tree, skyline, near ice) stays in view; skaters move onto that ice. */
+@media (min-aspect-ratio: 1/1) {
+  .rink-scene { left: 0; width: 100%; height: auto; transform: none;
+    top: max(calc(100dvh - 150vw), -39vw); }
+  .intro-title { max-width: none; white-space: nowrap; font-size: clamp(48px, 5.4vw, 96px); }
+  .rink-skater-cream { left: 30%; top: 57.1%; width: 6.4%; }
+  .rink-skater-olive { left: 12%; top: 58%; width: 4.8%; }
+  .rink-skater-tan { left: 22.5%; top: 58.3%; width: 2.8%; }
+  .rink-skater-charcoal { left: 65.5%; top: 58.2%; width: 5%; }
+  .rink-skater-burgundy { left: 70.3%; top: 58.5%; width: 4.8%; }
+  .rink-skater-navy { left: 84%; top: 58.2%; width: 3.4%; }
+}
+
 /* Welcome people through the open curtain, then show the Christmas four-cut interior. */
 .building.photo-booth { background-image: url('/decor/seoul-photo-booth-interior-v4.webp'); }
 .booth-passage::before { background-image: url('/decor/seoul-photo-booth-exterior-v4.webp'); }
