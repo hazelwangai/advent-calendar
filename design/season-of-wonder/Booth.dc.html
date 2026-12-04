@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Photo booth</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,600&amp;family=Kalam:wght@400;700&amp;family=EB+Garamond:wght@400;600;700&amp;family=Nunito:wght@600;700;800&amp;family=Dancing+Script:wght@700&amp;display=swap">
+<style>
+body{margin:0;font-weight:600}
+a{color:#FFF4E2}a:hover{color:#FFF4E2}
+@keyframes snow-s{from{background-position:0 0,35px 50px}to{background-position:40px 300px,5px 350px}}
+@keyframes hint{0%,100%{opacity:.75;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.snow-s{background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 1.5px,transparent 2.1px),radial-gradient(circle,rgba(255,255,255,.8) 0 1.1px,transparent 1.7px),radial-gradient(circle,rgba(255,255,255,.7) 0 .9px,transparent 1.4px);background-size:90px 110px,55px 75px,40px 60px;animation:snow-s 8s linear infinite}
+@keyframes snow-m{from{background-position:0 0,60px 90px}to{background-position:-50px 400px,10px 490px}}
+@keyframes snow-b{from{background-position:0 0,90px 130px}to{background-position:70px 520px,20px 650px}}
+.snow-m{background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 2.2px,transparent 3px),radial-gradient(circle,rgba(255,255,255,.85) 0 1.8px,transparent 2.5px);background-size:130px 200px,170px 245px;animation:snow-m 6.5s linear infinite}
+.snow-b{background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 3.4px,transparent 4.4px),radial-gradient(circle,rgba(255,255,255,.85) 0 2.8px,transparent 3.8px);background-size:200px 260px,240px 325px;animation:snow-b 5s linear infinite;filter:blur(.5px)}
+.hint{animation:hint 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.snow-s,.snow-m,.snow-b,.hint{animation:none}.strip{transition-duration:.01s!important;transition-delay:0s!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #1C2238; font-family: 'Nunito', system-ui, sans-serif; color: #F5DFB7">
+<div aria-hidden="true" style="position: absolute; left: -129.5px; top: 0; width: 562.7px; height: 844px">
+<img src="./assets/b3c7b1f76ec8551755a470ad4565d76e.webp" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<img src="./assets/dee8dec52d62c1acb657fcb4cf774a0e.webp" alt="" style="{{ floorStyle }}">
+<img src="./assets/2021244fcc2a23fde8c6bd57be5a9e85.webp" alt="" style="{{ closedStyle }}">
+<span aria-hidden="true" style="{{ glowStyle }}"></span>
+<div aria-hidden="true" style="position: absolute; left: 311px; top: 339px; width: 129.7px; height: 261px">
+<sc-for list="{{ strips }}" as="t" hint-placeholder-count="14"><span class="strip" style="{{ t.style }}"></span></sc-for>
+</div>
+<div style="position: absolute; z-index: 2; left: 299.5px; top: 253.9px; width: 142.9px; height: 35.2px; box-sizing: border-box; padding: 0 4px; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; overflow: hidden; font-family: 'Dancing Script', cursive; font-weight: 700; font-size: 16px; line-height: 1; color: #2F5A3A"><span style="font-size: 9px; color: #B53C2B">★</span>Santa’s Snapshots<span style="font-size: 9px; color: #B53C2B">★</span></div>
+</div>
+<div class="snow-s" aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none"></div>
+<div class="snow-m" aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none"></div>
+<div class="snow-b" aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; opacity: 0.9"></div>
+<button type="button" aria-label="{{ doorLabel }}" onClick="{{ toggle }}" style="position: absolute; left: 178.2px; top: 335.2px; width: 137.4px; height: 348.9px; padding: 0; border: 0; background: transparent; cursor: pointer"></button>
+<div style="position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center">
+<sc-if value="{{ closed }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="hint" onClick="{{ toggle }}" style="padding: 10px 20px; border: 0; background: none; color: #F5DFB7; font-family: 'Kalam', cursive; font-size: 21px; font-weight: 400; text-shadow: 0 0 10px rgba(10,14,34,0.9), 0 2px 6px rgba(10,14,34,0.9); cursor: pointer">Tap the curtain to peek inside</button>
+</sc-if>
+<sc-if value="{{ isOpen }}" hint-placeholder-val="{{ false }}">
+<a href="Calendar.dc.html" style="position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 32px; border-radius: 6px; background: #B53C2B; color: #FFF4E2; font-family: 'Nunito', system-ui, sans-serif; font-size: 16px; font-weight: 800; letter-spacing: 0.02em; text-decoration: none; filter: drop-shadow(0 8px 14px rgba(10,14,34,0.5)); -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle 9px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat"><span aria-hidden="true" style="position: absolute; inset: 5px 14px; border: 1.5px dashed rgba(255,244,226,0.55); border-radius: 3px; pointer-events: none"></span><span style="position: relative">Step inside</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position: relative"><path d="M9 18l6-6-6-6"></path></svg></a>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { open: false }; }
+renderVals() {
+var self = this, o = this.state.open;
+return {
+closed: !o, isOpen: o,
+doorLabel: o ? 'Close the curtain' : 'Open the curtain',
+toggle: function () { self.setState({ open: !o }); },
+closedStyle: 'position:absolute;inset:0;width:100%;height:100%',
+floorStyle: 'position:absolute;left:311px;top:596.8px;width:129.7px;height:84.1px;transition:opacity 0.9s ease ' + (o ? '0.35s' : '0.6s') + ';opacity:' + (o ? 0 : 1),
+glowStyle: 'position:absolute;left:270px;top:330px;width:215px;height:430px;border-radius:40%;background:radial-gradient(ellipse at 50% 60%,rgba(255,206,130,.55),rgba(255,190,110,.18) 45%,transparent 70%);mix-blend-mode:screen;pointer-events:none;transition:opacity 1.4s ease ' + (o ? '0.6s' : '0s') + ';opacity:' + (o ? 1 : 0),
+strips: (function () {
+var N = 14, W = 129.7, H = 261, w = W / N, packed = 0.25, out = [];
+for (var i = 0; i < N; i++) {
+var x0 = i * w, x1 = W * (1 - packed) + i * (W * packed / N);
+var dx = o ? (x1 - x0) : 0, sx = o ? packed : 1;
+var lead = (N - 1 - i) / (N - 1);
+var delay = o ? (0.16 * i / (N - 1)) : (0.12 * (N - 1 - i) / (N - 1));
+var shade = o ? (i % 2 ? 0.86 : 1.04) : 1;
+out.push({ style: 'position:absolute;top:0;left:' + x0.toFixed(2) + 'px;width:' + (w + 0.6).toFixed(2) + 'px;height:' + H + 'px;background-image:url(./assets/67220e9b6d5c759780130c813bcc5140.webp);background-size:' + W + 'px ' + H + 'px;background-position:-' + x0.toFixed(2) + 'px 0;transform-origin:0 0;will-change:transform;transform:translateX(' + dx.toFixed(2) + 'px) scaleX(' + sx + ');filter:brightness(' + shade + ');' +
+'transition:transform ' + (o ? 1.5 : 1.2) + 's cubic-bezier(.45,0,.25,1) ' + delay.toFixed(3) + 's, filter 1.2s ease ' + delay.toFixed(3) + 's, opacity .45s ease ' + (o ? '1.45s' : '0s') + ';opacity:' + (o ? 0 : 1) });
+}
+return out;
+})(),
+stepStyle: 'display:inline-flex;align-items:center;min-height:44px;padding:0 26px;border-radius:999px;background:#B53C2B;border:1.5px solid #F2C97A;color:#FFF4E2;font-family:Nunito,system-ui,sans-serif;font-size:17px;font-weight:800;text-decoration:none;box-shadow:0 8px 20px rgba(10,14,34,.5)'
+};
+}
+}
+</script>
+</body>
+</html>

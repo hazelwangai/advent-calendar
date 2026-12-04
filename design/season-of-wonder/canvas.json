@@ -1,0 +1,103 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Welcome"
+    },
+    {
+      "file": "Booth.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Photo booth (tap the curtain)",
+      "is_interactive": true
+    },
+    {
+      "file": "Calendar.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Inside the booth (night 6)",
+      "is_interactive": true
+    },
+    {
+      "file": "Envelope.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "4 · Envelope"
+    },
+    {
+      "file": "Letter.dc.html",
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "5 · Letter (card)",
+      "is_interactive": true
+    },
+    {
+      "file": "Setup.dc.html",
+      "x": 0,
+      "y": 1460,
+      "w": 390,
+      "h": 844,
+      "title": "6 · Make one · step 1: who & when"
+    },
+    {
+      "file": "Editor.dc.html",
+      "x": 470,
+      "y": 1460,
+      "w": 390,
+      "h": 1620,
+      "title": "7 · Make one · step 2: the 12 nights",
+      "is_interactive": true
+    },
+    {
+      "file": "Share.dc.html",
+      "x": 940,
+      "y": 1460,
+      "w": 390,
+      "h": 1110,
+      "title": "8 · Make one · step 3: send (All Wrapped)"
+    },
+    {
+      "file": "Replies.dc.html",
+      "x": 1410,
+      "y": 1460,
+      "w": 390,
+      "h": 1180,
+      "title": "9 · Her replies (sender, after sending)"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "recipient",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 2270,
+      "text": "Recipient flow",
+      "kind": "title1"
+    },
+    {
+      "id": "creator",
+      "x": 0,
+      "y": 1160,
+      "w": 240,
+      "maxW": 1800,
+      "text": "Creator flow",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

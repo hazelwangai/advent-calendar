@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calendar</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,600&amp;family=Kalam:wght@400;700&amp;family=EB+Garamond:wght@400;600;700&amp;family=Nunito:wght@600;700;800&amp;display=swap">
+<style>
+body{margin:0;font-weight:600}
+a{color:#8E2B22}a:hover{color:#2F5A3A}
+@keyframes ready{0%,100%{box-shadow:0 0 0 2px #FFE4A1,0 0 10px 3px rgba(255,214,130,.7)}50%{box-shadow:0 0 0 2px #FFE4A1,0 0 18px 7px rgba(255,214,130,1)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #E9D2A8; color: #4A2C17; font-family: 'Nunito', system-ui, sans-serif">
+<div style="position: absolute; left: -86.4px; top: 0; width: 562.7px; height: 844px">
+<img src="./assets/5028f6864a90340ca60e178f87fc30b9.webp" alt="" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<header style="position: absolute; left: 131.9px; top: 70.3px; width: 291.2px; height: 131.9px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center">
+<h1 style="margin: 0; font-family: 'EB Garamond', Georgia, serif; font-size: 25.3px; font-weight: 600; line-height: 1.15; color: #8E2B22">Twelve nights for Maya</h1>
+<div style="margin-top: 2px; font-family: 'Kalam', cursive; font-size: 19.6px; font-weight: 400; line-height: 1; color: #2F5A3A">from Hazel</div>
+<p style="margin: 6px 0 0; font-size: 12px; color: #6E5A44">{{ status }}</p>
+</header>
+<sc-for list="{{ windows }}" as="w" hint-placeholder-count="12">
+<sc-if value="{{ w.unlocked }}" hint-placeholder-val="{{ true }}">
+<a href="Envelope.dc.html" aria-label="{{ w.label }}" style="{{ w.box }}">
+<sc-if value="{{ w.open }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #FFF2D0 0%, #F2CE8E 80%)">
+<img src="{{ w.sticker }}" alt="" style="width: 84%; height: 84%; object-fit: contain">
+</span>
+</sc-if>
+<sc-if value="{{ w.closed }}" hint-placeholder-val="{{ true }}">
+<span style="{{ w.shutter }}">
+<span style="position: relative; font-family: 'Nunito', system-ui, sans-serif; font-size: 19px; font-weight: 800; line-height: 1">{{ w.n }}</span>
+</span>
+</sc-if>
+</a>
+</sc-if>
+<sc-if value="{{ w.locked }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="{{ w.label }}" onClick="{{ w.tap }}" style="{{ w.box }}">
+<sc-if value="{{ w.open }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #FFF2D0 0%, #F2CE8E 80%)">
+<img src="{{ w.sticker }}" alt="" style="width: 84%; height: 84%; object-fit: contain">
+</span>
+</sc-if>
+<sc-if value="{{ w.closed }}" hint-placeholder-val="{{ true }}">
+<span style="{{ w.shutter }}">
+<span style="position: relative; font-family: 'Nunito', system-ui, sans-serif; font-size: 19px; font-weight: 800; line-height: 1">{{ w.n }}</span>
+</span>
+</sc-if>
+</button>
+</sc-if>
+</sc-for>
+<sc-if value="{{ finale }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="Merry Christmas. Print the photo strip" style="position: absolute; z-index: 3; left: 204.4px; top: 571.5px; width: 155.0px; height: 82.4px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 4px 4px; border: 2px solid #B53C2B; border-radius: 14px; background: #FBF1DC; box-shadow: inset 0 0 0 3px #FBF1DC, inset 0 0 0 4px #C9A774, 0 6px 12px rgba(55,29,19,0.42); transform: rotate(-1.5deg); cursor: pointer">
+<span style="font-family: 'Kalam', cursive; font-size: 21.2px; line-height: 0.9; color: #A4322A; font-weight: 400">Merry</span>
+<span style="font-family: 'Kalam', cursive; font-size: 23.8px; line-height: 0.85; color: #2F5A3A; font-weight: 400">Christmas</span>
+<span style="margin-top: 2px; font-size: 10px; line-height: 1; color: #7A5E3D">✦ tap to print ✦</span>
+</button>
+</sc-if>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; z-index: 5; left: 120px; top: 560px; width: 322px; box-sizing: border-box; padding: 10px 14px; border-radius: 999px; background: rgba(46,38,30,0.92); color: #FFF4E2; font-size: 14px; text-align: center; box-shadow: 0 6px 16px rgba(0,0,0,0.35)">{{ toast }}</div>
+</sc-if>
+<section style="position: absolute; left: 93.4px; top: 693.4px; width: 375.8px; box-sizing: border-box; padding: 8px 10px 10px; border-radius: 8px; background: rgba(251,244,228,0.92); border: 1px solid #C9A774; box-shadow: 0 6px 14px rgba(74,44,23,0.25)">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-size: 15px; font-weight: 700; color: #2F5A3A">your stickers · {{ count }}</span>
+<sc-if value="{{ finale }}" hint-placeholder-val="{{ false }}"><a href="Setup.dc.html" style="font-size: 13px; font-weight: 700">Make one for someone ♡</a></sc-if>
+</div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 6px; justify-items: center">
+<sc-for list="{{ slots }}" as="s" hint-placeholder-count="12">
+<sc-if value="{{ s.has }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="{{ s.label }}" style="width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer"><img src="{{ s.sticker }}" alt="" style="width: 34px; height: 34px; object-fit: contain"></button>
+</sc-if>
+<sc-if value="{{ s.empty }}" hint-placeholder-val="{{ true }}">
+<div style="width: 34px; height: 34px; margin: 3px; border-radius: 50%; border: 1px dashed #8C7656; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #6E5A44">{{ s.n }}</div>
+</sc-if>
+</sc-for>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"night":{"editor":"int","default":6,"min":1,"max":13},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+var self = this; var toast = (this.state && this.state.toast) || '';
+var today = Math.min(13, Math.max(1, this.props.night ?? 6));
+var over = today > 12;
+var S = {cocoa:'./assets/650053b3ab4c4cfa0045baa79b2fe694.webp',teddy:'./assets/aae8328af1e0f116ca37a6972d611e6b.webp',mitten:'./assets/c2a41810a170514fc30c77f7246fb22a.webp',ginger:'./assets/61666126c2ceaa2d75419ab1267c6870.webp',candle:'./assets/c9f959dd30577365cd559e86f1b42127.webp',deer:'./assets/fcf0f8f443cab3dea25944c6d2fff744.webp',globe:'./assets/683d2c0827853a2c7b7390d8daf8ccb5.webp',tree:'./assets/c4f8768faf3a7a0d59e1bf9d7d938f40.webp',stocking:'./assets/44a38a9313a48fde60d895b276e6faf8.webp',lantern:'./assets/c9d14a9baf85fdd2ae0ecf0e46824036.webp',wreath:'./assets/3c02b28374c0475614ca440775245914.webp',gift:'./assets/c3863384c88246ed255ef0ff6f74edf2.webp'};
+var ST = ['cocoa','teddy','mitten','ginger','candle','deer','globe','tree','stocking','lantern','wreath','gift'];
+var LAYOUT = [[7,26.07,38.48,13.3,5.86],[3,44.63,38.48,13.3,5.86],[11,63.38,38.48,13.3,5.86],[10,26.07,44.99,13.3,5.86],[2,44.63,44.99,13.3,5.86],[8,63.38,44.99,13.3,5.86],[4,26.07,51.56,13.3,5.86],[12,44.63,51.56,13.3,5.86],[9,63.38,51.56,13.3,5.86],[1,26.07,58.14,13.3,6.32],[6,44.63,58.14,13.3,6.32],[5,63.38,58.14,13.3,6.32]];
+var C = {1:'#9A2F25',2:'#2F5A3A',3:'#9A2F25',4:'#2F5A3A',5:'#9A2F25',6:'#2F5A3A',7:'#2F5A3A',8:'#9A2F25',9:'#2F5A3A',10:'#9A2F25',11:'#2F5A3A',12:'#9A2F25'};
+var windows = LAYOUT.map(function (x, i) {
+var n = x[0], open = n < today, ready = n === today, c = C[n];
+var rot = 0;
+var glow = ready ? '0 0 0 2px #FFE4A1, 0 0 14px 5px rgba(255,214,130,0.95)' : 'none';
+return {
+n: n, open: open, closed: !open,
+sticker: S[ST[n - 1]],
+unlocked: n <= today, locked: n > today, tap: (function (nn) { return function () { self.setState({ toast: 'Night ' + nn + ' opens on Dec ' + (12 + nn) + '. Come back then ✦' }); clearTimeout(self._t); self._t = setTimeout(function () { self.setState({ toast: '' }); }, 2600); }; })(n),
+label: 'Night ' + n + (open ? ', opened, read it again' : ready ? ', ready to open' : ', opens Dec ' + (12 + n)),
+box: 'position:absolute;z-index:1;' + (ready ? 'animation:ready 2s ease-in-out infinite;' : '') + 'left:' + x[1] + '%;top:' + x[2] + '%;width:' + x[3] + '%;height:' + x[4] + '%;padding:0;overflow:hidden;border:0;border-radius:1px;background:transparent;box-shadow:' + glow + ';transform:rotate(' + rot + 'deg);cursor:pointer',
+shutter: 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:' + (ready ? 'rgba(255,236,190,0.6)' : 'transparent') + ';color:' + c
+};
+});
+var slots = [];
+for (var s = 1; s <= 12; s++) slots.push({ n: s, has: s < today, empty: s >= today, sticker: S[ST[s - 1]], label: 'Reread night ' + s });
+return { hasToast: !!toast, toast: toast, windows: windows, slots: slots, count: Math.min(12, today - 1) + ' of 12', finale: over, status: over ? 'All 12 photos taken · tap Merry Christmas ♡' : 'Night ' + today + ' of 12 · open one frame today' };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,600&amp;family=Kalam:wght@400;700&amp;family=EB+Garamond:wght@400;600;700&amp;family=Nunito:wght@600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#F2C97A}a:hover{color:#F5DFB7}
+@keyframes sw-drift{0%{transform:scale(1)}100%{transform:scale(1.05) translateY(-0.6%)}}
+@keyframes snow-s{from{background-position:0 0,35px 50px}to{background-position:40px 300px,5px 350px}}
+@keyframes snow-b{from{background-position:0 0}to{background-position:-60px 520px}}
+@keyframes sk-a{0%{transform:translate(0,0) rotate(-1.5deg)}100%{transform:translate(9px,-3px) rotate(2deg)}}
+@keyframes sk-b{0%{transform:translate(0,0) rotate(1deg)}100%{transform:translate(-7px,2px) rotate(-1.5deg)}}
+@keyframes sk-c{0%{transform:translate(0,0) rotate(-2deg)}100%{transform:translate(6px,2px) rotate(2deg)}}
+@keyframes twinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
+@keyframes star{0%,100%{opacity:.55;transform:scale(.85) rotate(0deg)}50%{opacity:1;transform:scale(1.15) rotate(8deg)}}
+@keyframes glow{0%,100%{opacity:.35}50%{opacity:.8}}
+@keyframes run{from{transform:translateX(var(--x0))}to{transform:translateX(var(--x1))}}
+@keyframes frames{from{background-position:0 0}to{background-position:133.333% 0}}
+.skater{animation:run linear infinite}
+.frames{animation:frames steps(4) infinite;background-repeat:no-repeat}
+.shadow{position:absolute;left:8%;right:8%;bottom:-3px;height:8px;border-radius:50%;background:radial-gradient(ellipse,rgba(60,60,110,.32),transparent 70%)}
+.scene{animation:sw-drift 24s ease-in-out infinite alternate;transform-origin:50% 60%}
+.tw{position:absolute;border-radius:50%;background:radial-gradient(circle,#FFF6D6 0 30%,rgba(255,204,110,.7) 45%,transparent 70%);mix-blend-mode:screen;animation:twinkle ease-in-out infinite}
+.star{position:absolute;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle,rgba(255,246,214,.95) 0 8%,rgba(255,214,130,.55) 22%,rgba(255,200,110,.18) 45%,transparent 70%);mix-blend-mode:screen;animation:star 3s ease-in-out infinite}
+.glow{position:absolute;border-radius:40%;background:radial-gradient(ellipse,rgba(255,196,110,.45),transparent 70%);mix-blend-mode:screen;animation:glow 5s ease-in-out infinite}
+.snow-s{background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 1.3px,transparent 1.9px),radial-gradient(circle,rgba(255,255,255,.7) 0 .9px,transparent 1.5px);background-size:120px 150px,70px 100px;animation:snow-s 10s linear infinite}
+.snow-b{background-image:radial-gradient(circle,rgba(255,255,255,.9) 0 2.4px,transparent 3.2px);background-size:190px 260px;animation:snow-b 7.5s linear infinite;filter:blur(.4px)}
+@media (prefers-reduced-motion: reduce){.scene,.skater,.frames,.tw,.star,.glow,.snow-s,.snow-b{animation:none}}
+</style>
+</helmet>
+<a href="{{ entry }}" aria-label="{{ entryLabel }}" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 390px; height: 844px; box-sizing: border-box; padding: 64px 20px 34px; background: #1C2238; color: #F5DFB7; text-decoration: none; overflow: hidden; font-family: 'Nunito', system-ui, sans-serif">
+<div class="scene" aria-hidden="true" style="position: absolute; left: -86.3px; top: 0; width: 562.7px; height: 844px">
+<img src="./assets/66a55e65798157ae4ea3a150cb6ef3e8.webp" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<span class="glow" aria-hidden="true" style="left: 16.5px; top: 362.7px; width: 109.9px; height: 120.9px"></span>
+<span class="glow" aria-hidden="true" style="left: 494.5px; top: 379.1px; width: 68.1px; height: 109.9px; animation-delay: -2s"></span>
+<div class="skater" aria-hidden="true" style="position: absolute; left: 0; top: 498px; width: 41.7px; height: 62px; --x0: 490.4px; --x1: 30.7px; animation-duration: 26s; animation-delay: -9.1s"><span class="shadow"></span><span class="frames" style="display: block; width: 41.7px; height: 62px; background-image: url(./assets/caefb2ae61ec681d85fc25c1a877fca7.webp); background-size: 166.8px 62px; animation-duration: 1.5s"></span></div>
+<div class="skater" aria-hidden="true" style="position: absolute; left: 0; top: 508px; width: 149.8px; height: 104px; --x0: -77.4px; --x1: 490.4px; animation-duration: 21s; animation-delay: -11.55s"><span class="shadow"></span><span style="position: absolute; left: 0; bottom: 0; display: block"><span class="frames" style="display: block; width: 82.7px; height: 104px; background-image: url(./assets/49a4d68da146bed156d7a86c7e8336f8.webp); background-size: 330.8px 104px; animation-duration: 1.4s"></span></span><span style="position: absolute; left: 72.8px; bottom: 2px; display: block"><span class="frames" style="display: block; width: 77.0px; height: 98px; background-image: url(./assets/70b92b3a37eca78acf39a96473eba2b1.webp); background-size: 308.0px 98px; animation-duration: 1.4s; animation-delay: -0.35s"></span></span></div>
+<div class="skater" aria-hidden="true" style="position: absolute; left: 0; top: 555px; width: 71.8px; height: 100px; --x0: 0.6px; --x1: 490.4px; animation-duration: 14s; animation-delay: -2.1s"><span class="shadow"></span><span class="frames" style="display: block; width: 71.8px; height: 100px; background-image: url(./assets/3df5e92de0e4e1e5962caa1a7cdd8218.webp); background-size: 287.2px 100px; animation-duration: 1.2s"></span></div>
+<div class="skater" aria-hidden="true" style="position: absolute; left: 0; top: 584px; width: 91.2px; height: 118px; --x0: 490.4px; --x1: -18.8px; animation-duration: 19s; animation-delay: -11.4s"><span class="shadow"></span><span class="frames" style="display: block; width: 91.2px; height: 118px; background-image: url(./assets/df84784963fe9b4f86a217424b6397a0.webp); background-size: 364.8px 118px; animation-duration: 1.5s"></span></div>
+<div class="skater" aria-hidden="true" style="position: absolute; left: 0; top: 594px; width: 137.9px; height: 158px; --x0: -65.5px; --x1: 490.4px; animation-duration: 17s; animation-delay: -5.1s"><span class="shadow"></span><span class="frames" style="display: block; width: 137.9px; height: 158px; background-image: url(./assets/d1832c26988c9e8b7132224d07dfaaae.webp); background-size: 551.6px 158px; animation-duration: 1.6s"></span></div>
+<span class="star" aria-hidden="true" style="left: 247.89999999999998px; top: 228.7px"></span>
+<span class="tw" aria-hidden="true" style="left: 261.9px; top: 346.4px; width: 5px; height: 5px; animation-delay: -0.19s; animation-duration: 2.24s"></span>
+<span class="tw" aria-hidden="true" style="left: 254.89999999999998px; top: 354.1px; width: 6px; height: 6px; animation-delay: -0.10s; animation-duration: 2.12s"></span>
+<span class="tw" aria-hidden="true" style="left: 268.1px; top: 295.4px; width: 8px; height: 8px; animation-delay: -0.15s; animation-duration: 2.28s"></span>
+<span class="tw" aria-hidden="true" style="left: 294.3px; top: 468.0px; width: 5px; height: 5px; animation-delay: -1.50s; animation-duration: 2.08s"></span>
+<span class="tw" aria-hidden="true" style="left: 225.8px; top: 473.2px; width: 6px; height: 6px; animation-delay: -0.75s; animation-duration: 1.77s"></span>
+<span class="tw" aria-hidden="true" style="left: 273.4px; top: 305.7px; width: 6px; height: 6px; animation-delay: -0.27s; animation-duration: 2.29s"></span>
+<span class="tw" aria-hidden="true" style="left: 264.9px; top: 319.9px; width: 5px; height: 5px; animation-delay: -1.47s; animation-duration: 2.34s"></span>
+<span class="tw" aria-hidden="true" style="left: 280.5px; top: 379.1px; width: 7px; height: 7px; animation-delay: -1.21s; animation-duration: 2.71s"></span>
+<span class="tw" aria-hidden="true" style="left: 265.3px; top: 353.3px; width: 6px; height: 6px; animation-delay: -1.82s; animation-duration: 1.89s"></span>
+<span class="tw" aria-hidden="true" style="left: 280.3px; top: 394.3px; width: 7px; height: 7px; animation-delay: -1.90s; animation-duration: 1.95s"></span>
+<span class="tw" aria-hidden="true" style="left: 233.0px; top: 472.9px; width: 8px; height: 8px; animation-delay: -0.43s; animation-duration: 2.01s"></span>
+<span class="tw" aria-hidden="true" style="left: 270.6px; top: 465.3px; width: 5px; height: 5px; animation-delay: -1.99s; animation-duration: 2.29s"></span>
+<span class="tw" aria-hidden="true" style="left: 258.5px; top: 453.0px; width: 7px; height: 7px; animation-delay: -1.55s; animation-duration: 2.30s"></span>
+<span class="tw" aria-hidden="true" style="left: 300.0px; top: 371.2px; width: 7px; height: 7px; animation-delay: -1.23s; animation-duration: 2.40s"></span>
+<span class="tw" aria-hidden="true" style="left: 282.5px; top: 293.6px; width: 8px; height: 8px; animation-delay: -0.74s; animation-duration: 2.06s"></span>
+<span class="tw" aria-hidden="true" style="left: 237.1px; top: 412.2px; width: 8px; height: 8px; animation-delay: -0.92s; animation-duration: 2.33s"></span>
+<span class="tw" aria-hidden="true" style="left: 259.4px; top: 378.5px; width: 7px; height: 7px; animation-delay: -0.34s; animation-duration: 1.90s"></span>
+<span class="tw" aria-hidden="true" style="left: 300.5px; top: 359.5px; width: 5px; height: 5px; animation-delay: -0.43s; animation-duration: 2.08s"></span>
+<span class="tw" aria-hidden="true" style="left: 261.4px; top: 335.9px; width: 8px; height: 8px; animation-delay: -2.25s; animation-duration: 1.93s"></span>
+<span class="tw" aria-hidden="true" style="left: 269.5px; top: 362.7px; width: 8px; height: 8px; animation-delay: -2.49s; animation-duration: 1.78s"></span>
+<span class="tw" aria-hidden="true" style="left: 269.5px; top: 317.1px; width: 6px; height: 6px; animation-delay: -0.03s; animation-duration: 2.60s"></span>
+<span class="tw" aria-hidden="true" style="left: 271.1px; top: 318.3px; width: 6px; height: 6px; animation-delay: -1.09s; animation-duration: 2.04s"></span>
+<span class="tw" aria-hidden="true" style="left: 313.3px; top: 393.7px; width: 5px; height: 5px; animation-delay: -1.19s; animation-duration: 2.65s"></span>
+<span class="tw" aria-hidden="true" style="left: 298.6px; top: 467.4px; width: 8px; height: 8px; animation-delay: -1.03s; animation-duration: 2.07s"></span>
+<span class="tw" aria-hidden="true" style="left: 272.3px; top: 376.7px; width: 6px; height: 6px; animation-delay: -0.18s; animation-duration: 1.85s"></span>
+<span class="tw" aria-hidden="true" style="left: 274.0px; top: 314.9px; width: 5px; height: 5px; animation-delay: -0.27s; animation-duration: 2.28s"></span>
+<span class="tw" aria-hidden="true" style="left: 227.8px; top: 476.1px; width: 6px; height: 6px; animation-delay: -1.07s; animation-duration: 2.2s"></span>
+<span class="tw" aria-hidden="true" style="left: 241.0px; top: 476.1px; width: 6px; height: 6px; animation-delay: -1.90s; animation-duration: 2.2s"></span>
+<span class="tw" aria-hidden="true" style="left: 254.2px; top: 476.1px; width: 6px; height: 6px; animation-delay: -1.23s; animation-duration: 2.2s"></span>
+<span class="tw" aria-hidden="true" style="left: 267.3px; top: 476.1px; width: 6px; height: 6px; animation-delay: -0.14s; animation-duration: 2.2s"></span>
+<span class="tw" aria-hidden="true" style="left: 280.5px; top: 476.1px; width: 6px; height: 6px; animation-delay: -0.42s; animation-duration: 2.2s"></span>
+<span class="tw" aria-hidden="true" style="left: 293.7px; top: 476.1px; width: 6px; height: 6px; animation-delay: -0.75s; animation-duration: 2.2s"></span>
+<span class="tw" aria-hidden="true" style="left: 306.9px; top: 476.1px; width: 6px; height: 6px; animation-delay: -1.27s; animation-duration: 2.2s"></span>
+<span class="tw" aria-hidden="true" style="left: 320.1px; top: 476.1px; width: 6px; height: 6px; animation-delay: -1.91s; animation-duration: 2.2s"></span>
+<span class="tw" aria-hidden="true" style="left: 333.3px; top: 476.1px; width: 6px; height: 6px; animation-delay: -1.20s; animation-duration: 2.2s"></span>
+</div>
+<div class="snow-s" aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none"></div>
+<div class="snow-b" aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; opacity: .8"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14,20,44,0.35), rgba(14,20,44,0) 30%, rgba(14,20,44,0) 82%, rgba(14,20,44,0.35))"></div>
+<h1 style="position: relative; margin: 0; text-align: center;   font-size: 50px; line-height: 1.02; color: #F5DDA6; text-shadow: 0 0 18px rgba(242,201,122,0.5), 0 3px 12px rgba(10,14,34,0.8); font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600">The season<br>of wonder</h1>
+<span style="position: relative; font-family: 'Kalam', cursive; font-weight: 400; font-size: 21px; letter-spacing: 0.01em; color: #F5DFB7; text-shadow: 0 0 10px rgba(10,14,34,0.9), 0 2px 6px rgba(10,14,34,0.9)">{{ tapText }}</span>
+</a>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"returning":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+var back = !!this.props.returning;
+return { entry: back ? 'Calendar.dc.html' : 'Booth.dc.html',
+entryLabel: back ? 'Welcome back. Go straight to tonight’s frame' : 'The season of wonder. Enter the twelve-night advent calendar',
+tapText: back ? 'Welcome back, Maya · night 6 is waiting' : 'Tap anywhere to begin' };
+}
+}
+</script>
+</body>
+</html>

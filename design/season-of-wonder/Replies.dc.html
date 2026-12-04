@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maya's replies</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,600&amp;family=Kalam:wght@400;700&amp;family=EB+Garamond:wght@400;600;700&amp;family=Nunito:wght@600;700;800&amp;display=swap">
+<style>
+body{margin:0;font-weight:600}
+a{color:#F2C97A}a:hover{color:#F3E6CC}
+</style>
+</helmet>
+<div style="width: 390px; height: 1180px; box-sizing: border-box; padding: 0 18px 28px; display: flex; flex-direction: column; background: #3A3428; color: #F3E6CC; font-family: 'Nunito', system-ui, sans-serif">
+<header style="padding: 30px 0 16px; text-align: center">
+<h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; font-size: 32px; line-height: 1.05; color: #F5DDA6">Maya’s replies</h1>
+</header>
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: rgba(242,201,122,0.12); border: 1px solid #F2C97A">
+<div style="font-size: 28px; font-weight: 800; color: #F2C97A">{{ replied }}</div>
+<div style="font-size: 14px; line-height: 1.35">replies so far<br><span style="color: #D9C9A6">{{ opened }} of 12 nights opened · night {{ today }} opens tonight</span></div>
+</div>
+<ol style="list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ past }}" as="r" hint-placeholder-count="6">
+<li style="{{ r.box }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="{{ r.headStyle }}">Night {{ r.n }}</span>
+<span style="{{ r.subStyle }}">{{ r.date }}</span>
+</div>
+<sc-if value="{{ r.hasReply }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 6px 0 0; font-family: 'EB Garamond', Georgia, serif; font-weight: 400; font-size: 17px; line-height: 1.45; color: #3A2312">{{ r.text }}</p>
+<div style="margin-top: 4px; text-align: right; font-family: 'Kalam', cursive; font-size: 16px; color: #8E2B22">— Maya · {{ r.when }}</div>
+</sc-if>
+<sc-if value="{{ r.noReply }}" hint-placeholder-val="{{ true }}">
+<div style="{{ r.statusStyle }}">{{ r.status }}</div>
+</sc-if>
+</li>
+</sc-for>
+</ol>
+<div style="margin-top: 18px; font-size: 12px; letter-spacing: 0.08em; color: #D9C9A6">STILL TO COME</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px">
+<sc-for list="{{ future }}" as="f" hint-placeholder-count="6">
+<div style="padding: 10px 8px; border: 1px dashed #6C5B44; border-radius: 8px; text-align: center">
+<div style="font-size: 14px; font-weight: 800">Night {{ f.n }}</div>
+<div style="font-size: 12px; color: #D9C9A6">opens {{ f.date }}</div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 10px; margin-top: auto; padding-top: 20px">
+<a href="Editor.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; border: 1.2px solid #CDBB98; border-radius: 6px; color: #F3E6CC; font-size: 15px; text-decoration: none">Edit future nights</a>
+<a href="Calendar.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; border-radius: 6px; background: #B53C2B; color: #FFF4E2; font-size: 15px; font-weight: 800; text-decoration: none">View her calendar</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"night":{"editor":"int","default":6,"min":1,"max":13},"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() {
+var today = Math.min(13, Math.max(1, this.props.night ?? 6));
+var R = { 1: ['I did! Cocoa date on Friday? I’ll bring the marshmallows.', 'Dec 13, 9:40 pm'], 4: ['Snow on every rooftop. Sending you the view right now.', 'Dec 16, 8:12 pm'] };
+var past = [], future = [], replied = 0;
+for (var n = 1; n <= 12; n++) {
+var date = 'Dec ' + (12 + n);
+if (n < today) {
+var r = R[n];
+if (r) replied++;
+past.push({ n: n, date: date, hasReply: !!r, noReply: !r, text: r ? r[0] : '', when: r ? r[1] : '',
+status: 'Opened · no reply',
+head: r ? '#8E2B22' : '#F3E6CC', sub: r ? '#7A5E3D' : '#D9C9A6',
+box: r ? 'padding:12px 14px;border-radius:8px;background:#FBF4E4;color:#3A2312' : 'padding:10px 14px;border-radius:8px;background:#443C2F;border:1px solid #6C5B44' });
+} else if (n === today) {
+past.push({ n: n, date: date + ' · tonight', hasReply: false, noReply: true, text: '', when: '', status: 'Waiting for her to open it',
+head: '#F2C97A', sub: '#D9C9A6', box: 'padding:10px 14px;border-radius:8px;background:#443C2F;border:1px solid #F2C97A' });
+} else {
+future.push({ n: n, date: date });
+}
+}
+past.forEach(function (p) { p.headStyle = 'font-size:15px;font-weight:800;color:' + p.head; p.subStyle = 'font-size:13px;color:' + p.sub; p.statusStyle = 'margin-top:4px;font-size:13px;color:' + p.sub; });
+past.reverse();
+return { past: past, future: future, replied: replied, opened: Math.min(12, today - 1), today: today };
+}
+}
+</script>
+</body>
+</html>
