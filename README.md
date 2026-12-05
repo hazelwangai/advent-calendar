@@ -1,9 +1,16 @@
 # The Season of Wonder — a 12-night advent calendar
 
-Make a calendar on your phone (12 notes, stickers, photos), send one link, and the
-recipient can open one window each night.
-After reading a letter, the recipient can send a short reply. Replies appear in
-the creator's private edit page, where they can be refreshed or deleted.
+Make a calendar on your phone (12 notes, each with a sticker and a photo or a
+Spotify song), send one link, and the recipient opens one window each night.
+The look follows the prototype in `design/season-of-wonder/`.
+
+Rules the server enforces:
+
+- Night n opens at midnight on (start date + n − 1) in the calendar's time zone.
+  Until then the public link does not include that night's note, photo or song.
+- She can reply once to each opened night and edit that reply for 5 minutes.
+- Once she has opened a night, the creator can no longer change it.
+- The creator can turn the share link off and on again from the share page.
 
 ## Run locally
 
@@ -14,23 +21,25 @@ node server.js
 Open http://localhost:8787. No dependencies; needs Node 18+.
 
 - Calendars are saved to `data/calendars/<id>.json`, photos to `data/photos/`.
-- Replies are saved separately in `data/messages/<id>.json`; editing a calendar
-  does not overwrite its replies. The private edit key is required to read or
-  delete replies.
+- Which nights she opened and her replies are saved separately in
+  `data/state/<id>.json`; editing a calendar never overwrites them.
 - Photos are resized to 1280px JPEG in the browser before upload.
-- Links: `#/c/<id>` (recipient), `#/c/<id>/preview` (all unlocked, nothing saved),
-  `#/edit/<id>/<editKey>` (private edit link).
+- Links: `#/c/<id>` (recipient), `#/new` (make one), and private links with the
+  edit key: `#/setup/<id>/<key>`, `#/edit/<id>/<key>`, `#/share/<id>/<key>`,
+  `#/replies/<id>/<key>`, `#/preview/<id>/<key>` (every night open, nothing saved).
 - Set `PORT` and `DATA_DIR` env vars to change the port or storage folder.
 
 ## Testing a different date
 
-In the browser console: `window.__ADV_TODAY = '2026-12-18'`, then reload the route.
+Start the server with `ADV_TODAY=2026-12-18 node server.js` to pretend it is that date.
+
+Run the server rule tests with `npm test`.
 
 ## Deploy on Vercel
 
 The same API runs as one Vercel function (`api/handler.js`); `vercel.json` rewrites
 `/api/*` and `/photos/*` to it and serves `public/` as static files.
-Replies use Redis lists on Vercel, separate from the calendar record.
+Opened nights and replies use the Redis key `state:<id>`, separate from the calendar record.
 
 1. Import this GitHub repo in Vercel (framework preset: Other).
 2. In the project's Storage tab, create and connect a **Blob** store and an

@@ -1,5 +1,5 @@
 // Zero-dependency server for the 12-night advent calendar (local dev or a small VPS).
-// Serves public/, stores calendars as JSON and photos as JPEG files under data/.
+// Serves public/, stores calendars and her opens/replies as JSON and photos as JPEG files under data/.
 
 const http = require('http');
 const fs = require('fs');
@@ -11,46 +11,23 @@ const PUBLIC = path.join(__dirname, 'public');
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const CAL_DIR = path.join(DATA, 'calendars');
 const PHOTO_DIR = path.join(DATA, 'photos');
-const MESSAGE_DIR = path.join(DATA, 'messages');
+const STATE_DIR = path.join(DATA, 'state');
 fs.mkdirSync(CAL_DIR, { recursive: true });
 fs.mkdirSync(PHOTO_DIR, { recursive: true });
-fs.mkdirSync(MESSAGE_DIR, { recursive: true });
+fs.mkdirSync(STATE_DIR, { recursive: true });
 
 const calPath = (id) => path.join(CAL_DIR, id + '.json');
-const messagePath = (id) => path.join(MESSAGE_DIR, id + '.json');
-const readMessages = (id) => { try { return JSON.parse(fs.readFileSync(messagePath(id), 'utf8')); } catch { return []; } };
-const recentMessages = new Map();
+const statePath = (id) => path.join(STATE_DIR, id + '.json');
+const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
+const writeJson = (file, value) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(value)); fs.renameSync(tmp, file); };
+// Calendars and her opens/replies are kept in separate files, so saving an edit never overwrites a reply.
 const store = {
-  async getCal(id) { try { return JSON.parse(fs.readFileSync(calPath(id), 'utf8')); } catch { return null; } },
-  async putCal(cal) { const tmp = calPath(cal.id) + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(cal)); fs.renameSync(tmp, calPath(cal.id)); },
+  async getCal(id) { return readJson(calPath(id)); },
+  async putCal(cal) { writeJson(calPath(cal.id), cal); },
+  async getState(id) { return readJson(statePath(id)); },
+  async putState(id, state) { writeJson(statePath(id), state); },
   async countPhotos(id) { return fs.readdirSync(PHOTO_DIR).filter((f) => f.startsWith(id + '-')).length; },
   async savePhoto(id, name, buf) { fs.writeFileSync(path.join(PHOTO_DIR, name), buf); },
-  async listMessages(id) { return readMessages(id); },
-  async addMessage(id, message, visitor) {
-    const rateKey = id + ':' + visitor;
-    const now = Date.now();
-    if (now - (recentMessages.get(rateKey) || 0) < 30000) return 'rate';
-    const messages = readMessages(id);
-    if (messages.length >= 200) return 'full';
-    recentMessages.set(rateKey, now);
-    if (recentMessages.size > 1000) {
-      for (const [k, time] of recentMessages) if (now - time >= 30000) recentMessages.delete(k);
-    }
-    messages.unshift(message);
-    const tmp = messagePath(id) + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(messages));
-    fs.renameSync(tmp, messagePath(id));
-    return null;
-  },
-  async deleteMessage(id, messageId) {
-    const messages = readMessages(id);
-    const kept = messages.filter((message) => message.id !== messageId);
-    if (kept.length === messages.length) return false;
-    const tmp = messagePath(id) + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(kept));
-    fs.renameSync(tmp, messagePath(id));
-    return true;
-  },
 };
 
 const TYPES = {
@@ -74,7 +51,6 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     const r = await handleApi({
       method: req.method, pathname: url.pathname, key: req.headers['x-edit-key'],
-      requester: req.socket.remoteAddress,
       readBody: (limit) => streamBody(req, limit), store,
     });
     res.writeHead(r.status, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', ...(r.headers || {}) });

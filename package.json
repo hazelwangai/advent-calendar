@@ -2,9 +2,12 @@
   "name": "advent-calendar",
   "private": true,
   "description": "A 12-night shareable advent calendar",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@vercel/blob": "2.8.2"
