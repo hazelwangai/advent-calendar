@@ -181,6 +181,8 @@ button:disabled { cursor: default; }
 @keyframes develop-in { 0% { opacity: 0; transform: translateY(10px); filter: sepia(1) brightness(.25) contrast(.8); } 35% { opacity: 1; transform: none; } 100% { opacity: 1; transform: none; filter: none; } }
 @keyframes xmas-glow { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
 .xmas-dialog { background: #141A30; padding: 56px 16px 28px; }
+.xmas-scene { position: fixed; inset: -12px; background: linear-gradient(180deg, rgba(14,20,44,.45), rgba(14,20,44,.2) 35%, rgba(14,20,44,.55) 80%), url(/art/rink.webp) 50% 70% / cover no-repeat; filter: blur(2px) brightness(.72); }
+.xmas-snow { position: fixed; }
 .xmas-glow { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 50% 40% at 50% 45%, rgba(255,200,120,.22), transparent 70%); animation: xmas-glow 4s ease-in-out infinite; }
 .xmas-wrap { position: relative; display: flex; flex-direction: column; align-items: center; width: min(560px, 100%); text-align: center; }
 .xmas-kicker { font: 800 11px var(--f-ui); letter-spacing: .3em; text-transform: uppercase; color: #E8C98E; animation: fade-up .6s ease .1s both; }
@@ -276,26 +278,36 @@ body[data-paper="sky"] { --paper: #E7EDF3; --paper-edge: #CCD6E1; }
 .date-chip::before { content: ''; align-self: stretch; height: 9px; background: var(--red); }
 .date-chip-m { margin-top: 2px; font: 400 12px/1 var(--f-hand); color: #5B5048; }
 .date-chip-d { font: 700 26px/1 var(--f-hand); color: var(--red); }
-/* The countdown: tomorrow's photo, still developing, standing in the brass print slot. */
-@keyframes print-rise { from { transform: translateY(78%) rotate(-2deg); } to { transform: translateY(0) rotate(-2deg); } }
+/* The countdown: tomorrow's photo, still developing, standing in front of the brass print slot. */
+@keyframes print-in { from { opacity: 0; transform: translateY(calc(-14 * var(--u))) rotate(-6deg); } to { opacity: 1; transform: rotate(-2.5deg); } }
 @keyframes develop { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
-.soon { position: absolute; z-index: 4; overflow: hidden; pointer-events: none; }
-.soon-print { position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u)); top: calc(7 * var(--u)); height: calc(118 * var(--u)); padding: calc(4.5 * var(--u)); background: #FFFDF6; border-radius: 2px; box-shadow: 0 2px 6px rgba(60,30,10,.35), 0 0 0 1px rgba(140,110,70,.25); transform: rotate(-2deg); animation: print-rise 1.6s cubic-bezier(.3,.7,.3,1) .4s both; }
-.soon-photo { height: calc(82 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(4 * var(--u)); border-radius: 1px;
-  background: linear-gradient(115deg, #3B2618, #6B4326 30%, #A0683A 50%, #6B4326 70%, #3B2618) 0 50% / 300% 100%; animation: develop 7s ease-in-out infinite alternate; box-shadow: inset 0 0 calc(14 * var(--u)) rgba(20,10,4,.6); }
-.soon-top { font: 800 calc(8 * var(--u)) / 1 var(--f-ui); letter-spacing: .24em; text-transform: uppercase; color: rgba(255,236,200,.82); }
-.soon-left { white-space: nowrap; font: 700 calc(22 * var(--u)) / .9 var(--f-hand); color: #FFE3A8; text-shadow: 0 0 calc(8 * var(--u)) rgba(255,200,110,.55); }
-.soon-title { white-space: nowrap; font: 400 calc(11.5 * var(--u)) / 1 var(--f-hand); color: rgba(255,240,214,.9); }
+.soon { position: absolute; z-index: 4; pointer-events: none; }
+.soon-print { position: absolute; inset: 0; padding: calc(6.5 * var(--u)) calc(6.5 * var(--u)) 0; display: flex; flex-direction: column; background: linear-gradient(170deg, #FFFDF7, #F4EEDF); border-radius: calc(2.5 * var(--u)); box-shadow: 0 calc(3 * var(--u)) calc(7 * var(--u)) rgba(60,30,10,.4), 0 0 0 1px rgba(140,110,70,.22); transform: rotate(-2.5deg); animation: print-in 1s cubic-bezier(.3,.8,.3,1.1) .3s both; }
+.soon-photo { flex: none; height: calc(81 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(5 * var(--u)); border-radius: 1px;
+  background: radial-gradient(ellipse 70% 45% at 50% 12%, rgba(214,140,70,.55), transparent 70%), linear-gradient(115deg, #2E1C12, #4E3020 35%, #6A4229 50%, #4E3020 65%, #2E1C12) 0 50% / 300% 100%;
+  animation: develop 8s ease-in-out infinite alternate; box-shadow: inset 0 0 calc(16 * var(--u)) rgba(15,8,3,.7); }
+.soon-top { display: flex; align-items: center; gap: calc(5 * var(--u)); font: 800 calc(8.4 * var(--u)) / 1 var(--f-ui); letter-spacing: .3em; text-transform: uppercase; color: rgba(255,240,212,.9); }
+.soon-top::before, .soon-top::after { content: ''; width: calc(11 * var(--u)); height: 1px; background: rgba(255,240,212,.7); }
+.soon-top::after { margin-left: calc(-2.5 * var(--u)); }
+.soon-left { white-space: nowrap; font: 700 calc(25 * var(--u)) / .9 var(--f-hand); color: #FBEFC8; text-shadow: 0 0 calc(10 * var(--u)) rgba(255,214,140,.4); }
+.soon-title { flex: 1; display: flex; align-items: center; justify-content: center; white-space: nowrap; font: 400 calc(13 * var(--u)) / 1 var(--f-hand); color: #6B4A2E; }
 
-/* Wide screens: red gingham drapes pulled back on both sides of the booth */
-.drape { display: none; }
+/* Wide screens: the booth's dark green side walls, each with an arched window onto the snowy city */
+.side-wall { display: none; }
 @container screen (min-aspect-ratio: 2/3) {
   .inside::before { display: none; }
-  .drape { display: block; position: absolute; top: 0; bottom: 0; z-index: 7; pointer-events: none; width: calc(50cqw - 100cqh / 3 + 2.6cqh);
-    background: linear-gradient(180deg, rgba(40,12,8,.3), transparent 16%, transparent 78%, rgba(40,12,8,.35)), url(/art/curtain.webp) 50% 60% / 112% 106% no-repeat, #C9786A; }
-  .drape::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1.3cqh; background: linear-gradient(#E7C27A, #9A6E2A); box-shadow: 0 2px 6px rgba(40,20,8,.5); }
-  .drape-l { left: 0; transform: scaleX(-1); box-shadow: inset 2cqh 0 3cqh rgba(50,14,8,.45), -1cqh 0 3cqh rgba(40,18,8,.55); }
-  .drape-r { right: 0; box-shadow: inset 2cqh 0 3cqh rgba(50,14,8,.45), -1cqh 0 3cqh rgba(40,18,8,.55); }
+  .side-wall { position: absolute; top: 0; bottom: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 3.2cqh; padding: 5cqh max(2.2cqh, 9%) 4cqh; pointer-events: none; width: calc(50cqw - 100cqh / 3 + 2.6cqh);
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 3px, rgba(0,0,0,.04) 3px 7px), linear-gradient(90deg, #22382D, #2E4A3C 40%, #2A4436 70%, #1E3128); }
+  .side-left { left: 0; box-shadow: inset -2.4cqh 0 3cqh rgba(10,18,12,.55), 1cqh 0 3cqh rgba(20,14,6,.5); }
+  .side-right { right: 0; box-shadow: inset 2.4cqh 0 3cqh rgba(10,18,12,.55), -1cqh 0 3cqh rgba(20,14,6,.5); }
+  .side-window { position: relative; flex: 1; width: 100%; max-width: 52cqh; overflow: hidden; border-radius: 999px 999px 10px 10px;
+    border: 1.3cqh solid #18291F; box-shadow: 0 0 0 .35cqh #4D6B57, inset 0 0 0 .35cqh #0F1B14, 0 1cqh 2.4cqh rgba(0,0,0,.45); background: #1C2238; }
+  .side-view { position: absolute; inset: -6px; background: url(/art/rink.webp) no-repeat; background-size: auto 150%; filter: blur(1px) brightness(1.02) saturate(.95); }
+  .side-left .side-view { background-position: 8% 46%; }
+  .side-right .side-view { background-position: 92% 30%; }
+  .side-window::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 75% 65% at 50% 45%, transparent 55%, rgba(235,242,255,.42) 100%), linear-gradient(180deg, rgba(20,26,50,.25), transparent 40%); }
+  .side-bar { position: absolute; z-index: 1; left: 0; right: 0; top: 46%; height: 1.2cqh; background: #18291F; box-shadow: 0 .3cqh 0 #4D6B57; }
+  .side-panel { flex: none; width: 100%; max-width: 52cqh; height: 17cqh; border: .5cqh solid #1A2B21; border-radius: .6cqh; box-shadow: inset 0 0 0 .4cqh #3E5C48, inset 0 1cqh 2cqh rgba(0,0,0,.3); }
   .inside .date-chip { z-index: 8; }
 }
 .shelf { background: color-mix(in srgb, var(--paper) 94%, transparent); border-color: var(--paper-edge); border-radius: 14px; }

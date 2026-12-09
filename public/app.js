@@ -355,6 +355,13 @@
     draw();
   }
 
+  // Wide screens: the booth's side walls have arched windows onto the snowy city at night.
+  function boothWindow(side) {
+    return h('div', { class: 'side-wall side-' + side, 'aria-hidden': 'true' },
+      h('div', { class: 'side-window' }, h('div', { class: 'side-view' }), snowfall(0.7, 2.2), h('span', { class: 'side-bar' })),
+      h('div', { class: 'side-panel' }));
+  }
+
   // ---------- 3 · Inside the booth (the calendar) ----------
   // mode: 'live' (her link), 'preview' (creator, nothing saved) or 'demo' (home page sample)
   function viewCalendar(cal, mode, ctx) {
@@ -397,12 +404,12 @@
       tick(); soonTimer = setInterval(function () { if (!left.isConnected) return clearInterval(soonTimer); tick(); }, 30000);
       // Tomorrow's photo, still developing, stands in the booth's print slot.
       var next = unlocked === 0 ? 1 : unlocked + 1;
-      return soonEl = h('div', { class: 'soon', role: 'status', 'aria-label': 'Night ' + next + ' opens in', style: box(229, 546, 107, 111) },
+      return soonEl = h('div', { class: 'soon', role: 'status', 'aria-label': 'Night ' + next + ' opens in', style: box(226, 553, 111, 119) },
         h('div', { class: 'soon-print' },
           h('div', { class: 'soon-photo' },
             h('div', { class: 'soon-top', text: 'night ' + next }),
-            left,
-            h('div', { class: 'soon-title', text: unlocked === 0 ? 'see you ' + shortDate(nightDate(cal, 1)) : 'see you tomorrow' }))));
+            left),
+          h('div', { class: 'soon-title', text: unlocked === 0 ? 'see you ' + shortDate(nightDate(cal, 1)) : 'see you tomorrow' })));
     }
     function dateChip() {
       var d = parseDay(cal.today || ymd(new Date()));
@@ -449,7 +456,7 @@
             return out;
           })())));
       mount(h('div', { class: 'screen inside', style: '--bg:url(/art/booth-inside.webp)' },
-        h('div', { class: 'drape drape-l', 'aria-hidden': 'true' }), stage, h('div', { class: 'drape drape-r', 'aria-hidden': 'true' }), dateChip()), 'stage-view', cal.paper);
+        boothWindow('left'), stage, boothWindow('right'), dateChip()), 'stage-view', cal.paper);
     }
     function tap(n) {
       if (opening) return;
@@ -541,7 +548,7 @@
       }));
     }));
     return h('div', { class: 'dialog xmas-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Merry Christmas' },
-      cozyNight(), h('div', { class: 'xmas-glow', 'aria-hidden': 'true' }),
+      h('div', { class: 'xmas-scene', 'aria-hidden': 'true' }), snowfall(0.35, 2.8, 'xmas-snow'), h('div', { class: 'xmas-glow', 'aria-hidden': 'true' }),
       h('button', { type: 'button', class: 'dialog-close', 'aria-label': 'Close and go back to the booth', html: ICON.close, onclick: onBack }),
       h('div', { class: 'xmas-wrap' },
         h('div', { class: 'xmas-kicker', text: 'twelve nights · twelve frames' }),
