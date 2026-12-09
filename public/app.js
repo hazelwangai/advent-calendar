@@ -148,7 +148,57 @@
   function article(word) { return /^[aeiou]/i.test(word) ? 'an' : 'a'; }
 
   // ---------- shared pieces ----------
-  function snow(kinds) { return kinds.map(function (k) { return h('div', { class: 'snow-' + k, 'aria-hidden': 'true' }); }); }
+  // Runs fn(dt, now) every animation frame from when el joins the page until it leaves it.
+  function animate(el, fn) {
+    var last = 0, started = false;
+    function frame(now) {
+      if (!el.isConnected) { if (started) return; requestAnimationFrame(frame); return; }
+      started = true;
+      var dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+      if (!document.hidden) fn(dt, now);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  // Falling snow on a canvas: scattered flakes of different sizes that sway as they fall.
+  // density: flakes per 10,000 px²; big: largest flake radius in px.
+  var FLAKE = (function () {
+    var c = document.createElement('canvas'); c.width = c.height = 32;
+    var x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 32, 32); return c;
+  })();
+  function snowfall(density, big, cls) {
+    var c = h('canvas', { class: 'snowfall' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' });
+    if (reduceMotion) return c;
+    var ctx = c.getContext('2d'), flakes = [], W = 0, H = 0;
+    function flake(anywhere) {
+      var z = Math.random();
+      return { x: Math.random() * W, y: anywhere ? Math.random() * H : -8 - Math.random() * 40, z: z, r: 0.8 + (big - 0.8) * z * z,
+        sway: Math.random() * 6.28, swaySpeed: 0.5 + Math.random() * 0.9, swayBy: 6 + 18 * z };
+    }
+    animate(c, function (dt) {
+      if (c.clientWidth !== W || c.clientHeight !== H) {
+        W = c.clientWidth; H = c.clientHeight;
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var n = Math.round(W * H / 10000 * density);
+        while (flakes.length < n) flakes.push(flake(true));
+        flakes.length = n;
+      }
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.y += (18 + 52 * f.z) * dt;
+        f.sway += f.swaySpeed * dt;
+        if (f.y > H + 10) { flakes[i] = f = flake(false); }
+        var x = f.x + Math.sin(f.sway) * f.swayBy, d = f.r * 2.6;
+        ctx.globalAlpha = 0.35 + 0.55 * f.z;
+        ctx.drawImage(FLAKE, x - d / 2, f.y - d / 2, d, d);
+      }
+    });
+    return c;
+  }
   // A ticket-shaped red button (notched ends, dashed inner border).
   function ticket(tag, attrs, label, icon, iconFirst) {
     var el = h(tag, Object.assign({ class: 'ticket' }, attrs), h('span', { class: 'ticket-dash', 'aria-hidden': 'true' }));
@@ -177,34 +227,74 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOverlay(); });
 
   // ---------- 1 · Welcome ----------
+  // Skaters go round the tree counter-clockwise, so in front of it they all glide left to right.
+  // Each lap is the front half of an ellipse around the tree: in from the left near the fence, closest to us
+  // in the middle, out to the right. Size follows depth (feet lower on screen = nearer = bigger), and the
+  // stride frames advance with distance travelled, so feet and speed match.
+  // parts: [sprite, frame w, frame h, faces (1 right, -1 left), x offset, y offset] in design px of the group.
   var SKATERS = [
-    // top, width, height, x0, x1, duration, delay, feet rank (wide screens), frames: [src, w, h, sheetW, speed, delay, left, bottom]
-    [498, 41.7, 62, 490.4, 30.7, 26, -9.1, 0, [['skater-far', 41.7, 62, 166.8, 1.5]]],
-    [508, 149.8, 104, -77.4, 490.4, 21, -11.55, 0.27, [['skater-pair-a', 82.7, 104, 330.8, 1.4, 0, 0, 0], ['skater-pair-b', 77, 98, 308, 1.4, -0.35, 72.8, 2]]],
-    [555, 71.8, 100, 0.6, 490.4, 14, -2.1, 0.49, [['skater-mid', 71.8, 100, 287.2, 1.2]]],
-    [584, 91.2, 118, 490.4, -18.8, 19, -11.4, 0.74, [['skater-near', 91.2, 118, 364.8, 1.5]]],
-    [594, 137.9, 158, -65.5, 490.4, 17, -5.1, 1, [['skater-front', 137.9, 158, 551.6, 1.6]]]
+    { parts: [['skater-front', 137.9, 158, 1]], person: 1, depth: 0.95, speed: 1, at: 0.18 },
+    { parts: [['skater-near', 91.2, 118, -1]], person: 0.93, depth: 0.7, speed: 0.86, at: 0.62 },
+    { parts: [['skater-mid', 71.8, 100, 1]], person: 0.8, depth: 0.48, speed: 1.08, at: 0.9 },
+    { parts: [['skater-pair-a', 82.7, 104, 1, 0, 0], ['skater-pair-b', 77, 98, 1, 72.8, 2]], person: 1, depth: 0.3, speed: 0.8, at: 0.4 },
+    { parts: [['skater-far', 41.7, 62, -1]], person: 1, depth: 0.12, speed: 0.95, at: 0.05 }
   ];
+  var RINK = { cx: 283, rx: 380, horizon: 436, front: 516, back: 6 }; // design px on the 562.7 × 844 painting
+  function skaters(scene) {
+    var els = SKATERS.map(function (s) {
+      var gw = 0, gh = 0;
+      s.parts.forEach(function (p) { gw = Math.max(gw, (p[4] || 0) + p[1]); gh = Math.max(gh, (p[5] || 0) + p[2]); });
+      var el = h('div', { class: 'skater' }, h('span', { class: 'shadow' }), s.parts.map(function (p) {
+        return h('span', { class: 'frames', style: 'left:' + ((p[4] || 0) / gw * 100) + '%;bottom:' + ((p[5] || 0) / gh * 100) + '%;width:' + (p[1] / gw * 100) + '%;height:' + (p[2] / gh * 100) + '%;background-image:url(/art/' + p[0] + '.webp)' + (p[3] < 0 ? ';transform:scaleX(-1)' : '') });
+      }));
+      return { s: s, el: el, frames: [].slice.call(el.querySelectorAll('.frames')), gw: gw, gh: gh, t: s.at, walked: Math.random() * 4, wait: 0 };
+    });
+    els.forEach(function (k) { scene.appendChild(k.el); });
+    // With reduced motion the skaters are placed once and stay still.
+    var still = false;
+    animate(scene, function (dt) {
+      if (still) return;
+      if (reduceMotion) { still = true; dt = 0; }
+      var screen = scene.parentNode, u = scene.clientHeight / 844;
+      if (!u || !screen) return;
+      // How far down the painting the window shows; skaters stay on that ice, above the "tap" line.
+      var bottom = Math.min(844, (screen.clientHeight - scene.offsetTop) / u) - 46 / u;
+      var near = Math.max(RINK.front + 18, bottom);
+      els.forEach(function (k) {
+        var s = k.s;
+        if (k.wait > 0) { k.wait -= dt; k.el.style.visibility = 'hidden'; return; }
+        var yf = RINK.front + 10 + s.depth * (near - RINK.front - 10), yb = RINK.front + RINK.back;
+        function at(t) { return [RINK.cx - RINK.rx * Math.cos(Math.PI * t), yb + (yf - yb) * Math.sin(Math.PI * t)]; }
+        var p = at(k.t), q = at(k.t + 0.001);
+        var tall = 0.5 * (p[1] - RINK.horizon) * s.person; // painted people: about half their distance below the horizon
+        var step = Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.001; // design px per unit of t
+        var v = 34 * s.speed * (tall / 120); // nearer skaters cross the screen faster
+        k.t += v * dt / step;
+        k.walked += v * dt / tall;
+        if (k.t >= 1) { k.t = 0; k.wait = 1.5 + Math.random() * 5; return; }
+        var scale = tall / k.gh, w = k.gw * scale;
+        k.el.style.visibility = '';
+        k.el.style.width = w * u + 'px'; k.el.style.height = tall * u + 'px';
+        k.el.style.transform = 'translate(' + (p[0] - w / 2) * u + 'px,' + (p[1] - tall) * u + 'px)';
+        k.el.style.zIndex = Math.round(p[1]);
+        var frame = Math.floor(k.walked / 0.12) % 4;
+        k.frames.forEach(function (f, i) { f.style.backgroundPositionX = ((frame + i * 2) % 4) * 100 / 3 + '%'; });
+      });
+    });
+  }
   var TWINKLES = [[261.9, 346.4, 5, -.19, 2.24], [254.9, 354.1, 6, -.10, 2.12], [268.1, 295.4, 8, -.15, 2.28], [294.3, 468, 5, -1.5, 2.08], [225.8, 473.2, 6, -.75, 1.77], [273.4, 305.7, 6, -.27, 2.29], [264.9, 319.9, 5, -1.47, 2.34], [280.5, 379.1, 7, -1.21, 2.71], [265.3, 353.3, 6, -1.82, 1.89], [280.3, 394.3, 7, -1.9, 1.95], [233, 472.9, 8, -.43, 2.01], [270.6, 465.3, 5, -1.99, 2.29], [258.5, 453, 7, -1.55, 2.3], [300, 371.2, 7, -1.23, 2.4], [282.5, 293.6, 8, -.74, 2.06], [237.1, 412.2, 8, -.92, 2.33], [259.4, 378.5, 7, -.34, 1.9], [300.5, 359.5, 5, -.43, 2.08], [261.4, 335.9, 8, -2.25, 1.93], [269.5, 362.7, 8, -2.49, 1.78], [269.5, 317.1, 6, -.03, 2.6], [271.1, 318.3, 6, -1.09, 2.04], [313.3, 393.7, 5, -1.19, 2.65], [298.6, 467.4, 8, -1.03, 2.07], [272.3, 376.7, 6, -.18, 1.85], [274, 314.9, 5, -.27, 2.28], [227.8, 476.1, 6, -1.07, 2.2], [241, 476.1, 6, -1.9, 2.2], [254.2, 476.1, 6, -1.23, 2.2], [267.3, 476.1, 6, -.14, 2.2], [280.5, 476.1, 6, -.42, 2.2], [293.7, 476.1, 6, -.75, 2.2], [306.9, 476.1, 6, -1.27, 2.2], [320.1, 476.1, 6, -1.91, 2.2], [333.3, 476.1, 6, -1.2, 2.2]];
-  function viewWelcome(tapText, label, onEnter) {
+  function viewWelcome(tapText, label, onEnter, title) {
     var scene = h('div', { class: 'stage welcome-scene', 'aria-hidden': 'true' },
       h('img', { class: 'stage-img', src: '/art/rink.webp', alt: '' }),
       h('span', { class: 'glow', style: box(16.5, 362.7, 109.9, 120.9) }),
       h('span', { class: 'glow', style: box(494.5, 379.1, 68.1, 109.9) + 'animation-delay:-2s' }),
-      SKATERS.map(function (s) {
-        return h('div', { class: 'skater', style: 'top:' + u(s[0]) + ';--t:' + s[0] + ';--w:' + s[1] + ';--h:' + s[2] + ';--k:' + s[7] + ';--x0:' + u(s[3]) + ';--x1:' + u(s[4]) + ';animation-duration:' + s[5] + 's;animation-delay:' + s[6] + 's' },
-          h('span', { class: 'shadow' }),
-          s[8].map(function (f) {
-            var frames = h('span', { class: 'frames', style: '--fw:' + f[1] + ';--fh:' + f[2] + ';--sheet:' + f[3] + ';background-image:url(/art/' + f[0] + '.webp);animation-duration:' + f[4] + 's' + (f[5] ? ';animation-delay:' + f[5] + 's' : '') });
-            return s[8].length > 1 ? h('span', { class: 'frame-slot', style: '--fl:' + f[6] + ';--fb:' + f[7] }, frames) : frames;
-          }));
-      }),
       h('span', { class: 'star', style: 'left:' + u(247.9) + ';top:' + u(228.7) }),
       TWINKLES.map(function (t) { return h('span', { class: 'tw', style: 'left:' + u(t[0]) + ';top:' + u(t[1]) + ';width:' + u(t[2]) + ';height:' + u(t[2]) + ';animation-delay:' + t[3] + 's;animation-duration:' + t[4] + 's' }); }));
+    skaters(scene);
     var tap = h('a', { href: '#', class: 'screen welcome', 'aria-label': label, onclick: function (e) { e.preventDefault(); onEnter(); } },
-      scene, snow(['s', 'b']),
+      scene, snowfall(0.9, 3.2),
       h('div', { class: 'welcome-shade', 'aria-hidden': 'true' }),
-      h('h1', { class: 'welcome-title', html: 'The season<br> of wonder' }),
+      h('h1', { class: 'welcome-title', html: title || 'The season<br> of wonder' }),
       h('span', { class: 'welcome-tap', text: tapText }));
     mount(tap, 'stage-view');
   }
@@ -223,6 +313,15 @@
     }
     return out;
   }
+  // An "admit one" ticket from the booth: cream card, perforated stub.
+  function admitTicket(onclick) {
+    return h('button', { type: 'button', class: 'admit', onclick: onclick, 'data-autofocus': true },
+      h('span', { class: 'admit-stub', 'aria-hidden': 'true' }, h('span', { class: 'admit-no', text: 'Nº' }), h('span', { class: 'admit-num', text: '12' })),
+      h('span', { class: 'admit-main' },
+        h('span', { class: 'admit-top', 'aria-hidden': 'true', text: 'admit one' }),
+        h('span', { class: 'admit-label', text: 'Step inside' }),
+        h('span', { class: 'admit-sub', 'aria-hidden': 'true', text: '✦ twelve frames waiting ✦' })));
+  }
   function viewBooth(onEnter) {
     var open = false;
     var strips = curtainStrips(false).map(function (s) { return h('span', { class: 'strip', style: s }); });
@@ -237,12 +336,13 @@
       door.setAttribute('aria-label', open ? 'Close the curtain' : 'Open the curtain');
       foot.innerHTML = '';
       foot.appendChild(open
-        ? ticket('button', { type: 'button', onclick: onEnter }, 'Step inside', ICON.next)
+        ? admitTicket(onEnter)
         : h('button', { type: 'button', class: 'hint hand-hint', onclick: toggle, text: 'Tap the curtain to peek inside' }));
     }
     function toggle() { open = !open; draw(); }
     door.addEventListener('click', toggle);
     mount(h('div', { class: 'screen booth', style: '--bg:url(/art/booth-open.webp)' },
+      h('div', { class: 'booth-backdrop', 'aria-hidden': 'true' }),
       h('div', { class: 'stage', style: '--shift:-43.15', 'aria-hidden': 'false' },
         h('img', { class: 'stage-img', src: '/art/booth-open.webp', alt: '', 'aria-hidden': 'true' }),
         floor,
@@ -251,7 +351,7 @@
         h('div', { class: 'curtain', 'aria-hidden': 'true', style: box(311, 339, 129.7, 261) }, strips),
         h('div', { class: 'booth-sign', style: box(299.5, 253.9, 142.9, 35.2) }, h('span', { class: 'sign-star', text: '★' }), 'Santa’s Snapshots', h('span', { class: 'sign-star', text: '★' })),
         door),
-      snow(['s', 'm', 'b']), foot), 'stage-view');
+      snowfall(0.32, 2.6), foot), 'stage-view');
     draw();
   }
 
@@ -291,13 +391,18 @@
       function tick() {
         var ms = nextAt - Date.now();
         if (ms <= 0) { clearInterval(soonTimer); if (live) route(); return; }
-        var m = Math.ceil(ms / 60000), hh = Math.floor(m / 60);
-        left.textContent = hh ? hh + 'h ' + (m % 60) + 'm' : m + 'm';
+        var m = Math.ceil(ms / 60000), hh = Math.floor(m / 60), d = Math.floor(hh / 24);
+        left.textContent = d >= 2 ? d + 'd ' + (hh % 24) + 'h' : hh ? hh + 'h ' + two(m % 60) + 'm' : m + 'm';
       }
       tick(); soonTimer = setInterval(function () { if (!left.isConnected) return clearInterval(soonTimer); tick(); }, 30000);
-      return soonEl = h('div', { class: 'soon', role: 'status', style: 'left:' + u(150) + ';top:' + u(578) + ';width:' + u(262) },
-        h('div', { class: 'soon-title', text: unlocked === 0 ? 'See you on ' + shortDate(nightDate(cal, 1)) : 'See you tomorrow' }),
-        h('div', { class: 'soon-time' }, left, h('span', { class: 'soon-to', text: ' to go' })));
+      // Tomorrow's photo, still developing, stands in the booth's print slot.
+      var next = unlocked === 0 ? 1 : unlocked + 1;
+      return soonEl = h('div', { class: 'soon', role: 'status', 'aria-label': 'Night ' + next + ' opens in', style: box(229, 546, 107, 111) },
+        h('div', { class: 'soon-print' },
+          h('div', { class: 'soon-photo' },
+            h('div', { class: 'soon-top', text: 'night ' + next }),
+            left,
+            h('div', { class: 'soon-title', text: unlocked === 0 ? 'see you ' + shortDate(nightDate(cal, 1)) : 'see you tomorrow' }))));
     }
     function dateChip() {
       var d = parseDay(cal.today || ymd(new Date()));
@@ -325,8 +430,8 @@
               : h('span', { class: 'frame-shut', style: 'color:' + FRAME_COLORS[n] }, h('span', { class: 'frame-n', text: String(n) }),
                 tonight ? h('span', { class: 'frame-tag', text: 'tonight', 'aria-hidden': 'true' }) : null));
         }),
-        finale ? h('button', { type: 'button', class: 'finale', 'aria-label': 'Merry Christmas. Print the photo strip', style: box(204.4, 571.5, 155, 82.4), onclick: printStrip },
-          h('span', { class: 'finale-merry', text: 'Merry' }), h('span', { class: 'finale-xmas', text: 'Christmas' }), h('span', { class: 'finale-tap', text: '✦ tap to print ✦' })) : null,
+        finale ? h('button', { type: 'button', class: 'finale', 'aria-label': 'Merry Christmas. See your photo strip', style: box(204.4, 571.5, 155, 82.4), onclick: showFinale },
+          h('span', { class: 'finale-merry', text: 'Merry' }), h('span', { class: 'finale-xmas', text: 'Christmas' }), h('span', { class: 'finale-tap', text: '✦ your photo strip ✦' })) : null,
         finale ? null : countdown(),
         toastEl = h('div', { class: 'stage-toast', role: 'status', hidden: true, style: 'left:' + u(120) + ';top:' + u(560) + ';width:' + u(322) }),
         h('section', { class: 'shelf', style: 'left:' + u(93.4) + ';top:' + u(693.4) + ';width:' + u(375.8) },
@@ -343,7 +448,8 @@
             })(s);
             return out;
           })())));
-      mount(h('div', { class: 'screen inside', style: '--bg:url(/art/booth-inside.webp)' }, stage, dateChip()), 'stage-view', cal.paper);
+      mount(h('div', { class: 'screen inside', style: '--bg:url(/art/booth-inside.webp)' },
+        h('div', { class: 'drape drape-l', 'aria-hidden': 'true' }), stage, h('div', { class: 'drape drape-r', 'aria-hidden': 'true' }), dateChip()), 'stage-view', cal.paper);
     }
     function tap(n) {
       if (opening) return;
@@ -357,6 +463,7 @@
       function show() {
         showOverlay(letterView(cal, n, mode, tokens, function () { closeOverlay(); }), function () {
           opening = false; fresh = isNew ? n : 0; render();
+          if (isNew && openedCount() === NIGHTS) { fresh = 0; setTimeout(showFinale, 500); return; }
           if (isNew) {
             var name = (STICKERS[cal.nights[n - 1].sticker] || 'little').toLowerCase();
             stageToast(article(name).replace(/^./, function (c) { return c.toUpperCase(); }) + ' ' + name + ' sticker joined your shelf ✦');
@@ -369,6 +476,7 @@
       if (!live) return show();
       api('POST', '/api/calendars/' + cal.id + '/open', { night: n }).then(show, show);
     }
+    function showFinale() { opening = true; showOverlay(finaleView(cal, printStrip, closeOverlay), function () { opening = false; }); }
     function printStrip() {
       var sheet = h('div', { class: 'print-sheet' },
         h('h1', { text: 'Twelve nights for ' + (cal.to || 'you') }),
@@ -388,6 +496,63 @@
     }
     render();
     if (ctx && ctx.openNight) tap(ctx.openNight);
+    if (ctx && ctx.finale && openedCount() === NIGHTS) showFinale();
+  }
+
+  // ---------- behind the envelope and the letter: a string of fairy lights in a dark, cosy room ----------
+  var BOKEH = ['255,200,112', '255,170,96', '232,96,78', '120,176,128', '255,226,170'];
+  function cozyNight() {
+    var w = Math.max(320, window.innerWidth), out = h('div', { class: 'cozy', 'aria-hidden': 'true' });
+    // Out-of-focus lights drifting in the dark
+    for (var i = 0; i < 22; i++) {
+      var size = 50 + Math.random() * 150, c = BOKEH[i % BOKEH.length];
+      out.appendChild(h('span', { class: 'bokeh', style: 'left:' + (Math.random() * 100) + '%;top:' + (18 + Math.random() * 82) + '%;width:' + size + 'px;height:' + size + 'px;' +
+        'background:radial-gradient(circle, rgba(' + c + ',.55) 0%, rgba(' + c + ',.28) 38%, rgba(' + c + ',0) 70%);' +
+        'animation-duration:' + (14 + Math.random() * 14).toFixed(1) + 's,' + (3 + Math.random() * 4).toFixed(1) + 's;animation-delay:-' + (Math.random() * 20).toFixed(1) + 's,-' + (Math.random() * 6).toFixed(1) + 's' }));
+    }
+    // A sagging string of bulbs across the top
+    var swoop = Math.max(180, Math.min(300, w / 5)), n = Math.ceil(w / swoop), d = 'M0 10', bulbs = '';
+    for (var k = 0; k < n; k++) {
+      var x0 = k * swoop, x1 = x0 + swoop;
+      d += ' Q' + (x0 + swoop / 2) + ' 62 ' + x1 + ' 10';
+      for (var b = 1; b <= 4; b++) {
+        var t = b / 5, x = x0 + swoop * t, y = 10 + 104 * t * (1 - t); // on the curve
+        var col = ['#FFE7B0', '#FFC86E', '#F06A55', '#FFE7B0', '#8CCB8F'][(k * 4 + b) % 5];
+        bulbs += '<g class="bulb" style="animation-delay:-' + (Math.random() * 3).toFixed(2) + 's"><circle cx="' + x.toFixed(1) + '" cy="' + (y + 9).toFixed(1) + '" r="13" fill="' + col + '" opacity=".28"/>' +
+          '<rect x="' + (x - 2.5).toFixed(1) + '" y="' + (y - 1).toFixed(1) + '" width="5" height="5" rx="1" fill="#3B3A2A"/>' +
+          '<ellipse cx="' + x.toFixed(1) + '" cy="' + (y + 9).toFixed(1) + '" rx="4.2" ry="6" fill="' + col + '"/></g>';
+      }
+    }
+    out.appendChild(h('div', { class: 'lights', html: '<svg width="' + w + '" height="90" viewBox="0 0 ' + w + ' 90"><path d="' + d + '" fill="none" stroke="#2A2A22" stroke-width="1.6"/>' + bulbs + '</svg>' }));
+    out.appendChild(snowfall(0.18, 2.4));
+    return out;
+  }
+
+  // ---------- Christmas: all twelve frames develop into one photo strip ----------
+  function isChristmas(cal) { var d = parseDay(cal.today || ymd(new Date())); return d.getMonth() === 11 && d.getDate() >= 25 || !!cal.start && cal.today > ymd(nightDate(cal, NIGHTS)); }
+  function finaleView(cal, onPrint, onBack) {
+    var to = cal.to || 'you', from = cal.from || 'someone';
+    var strips = h('div', { class: 'xmas-strips' }, [0, 1, 2].map(function (col) {
+      return h('div', { class: 'xmas-strip' }, [1, 2, 3, 4].map(function (row) {
+        var n = col * 4 + row, x = cal.nights[n - 1];
+        return h('figure', { class: 'xmas-frame', style: 'animation-delay:' + (0.6 + (n - 1) * 0.28).toFixed(2) + 's' },
+          x.photo && x.media !== 'song' ? h('img', { src: x.photo, alt: 'Night ' + n }) : h('img', { class: 'xmas-sticker', src: stickerSrc(x.sticker), alt: 'Night ' + n }),
+          h('figcaption', { text: String(n) }));
+      }));
+    }));
+    return h('div', { class: 'dialog xmas-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Merry Christmas' },
+      cozyNight(), h('div', { class: 'xmas-glow', 'aria-hidden': 'true' }),
+      h('button', { type: 'button', class: 'dialog-close', 'aria-label': 'Close and go back to the booth', html: ICON.close, onclick: onBack }),
+      h('div', { class: 'xmas-wrap' },
+        h('div', { class: 'xmas-kicker', text: 'twelve nights · twelve frames' }),
+        h('h2', { class: 'xmas-title', text: 'Merry Christmas, ' + to }),
+        h('div', { class: 'xmas-from', text: 'with love, from ' + from }),
+        strips,
+        h('p', { class: 'xmas-note', text: 'Every window is open. Here they are together, developed into one photo strip to keep.' }),
+        h('div', { class: 'xmas-btns' },
+          h('button', { type: 'button', class: 'admit xmas-print', onclick: onPrint, 'data-autofocus': true },
+            h('span', { class: 'admit-main' }, h('span', { class: 'admit-top', text: 'keep it' }), h('span', { class: 'admit-label', text: 'Print the strip' }))),
+          h('button', { type: 'button', class: 'xmas-back', text: 'Back to the booth', onclick: onBack }))));
   }
 
   // ---------- 4 · Envelope ----------
@@ -395,13 +560,13 @@
     var night = cal.nights[n - 1], d = nightDate(cal, n);
     var post = '<svg aria-hidden="true" width="58" height="36" viewBox="0 0 58 36" class="postmark"><circle cx="18" cy="18" r="15" fill="none" stroke="#2E4B6B" stroke-width="1.4"/><path d="M32 10 q6 -4 12 0 t12 0 M32 18 q6 -4 12 0 t12 0 M32 26 q6 -4 12 0 t12 0" fill="none" stroke="#2E4B6B" stroke-width="1.2"/><text x="18" y="21.5" text-anchor="middle" fill="#2E4B6B" font-family="Nunito, sans-serif" font-weight="800" font-size="7">' + MONTHS[d.getMonth()].slice(0, 3).toUpperCase() + ' ' + d.getDate() + '</text></svg>';
     return h('div', { class: 'dialog envelope-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Night ' + n + ' envelope' },
-      h('img', { class: 'dialog-bg', src: '/art/booth-inside.webp', alt: '', 'aria-hidden': 'true', style: 'filter:blur(2px)' }),
-      h('div', { class: 'dialog-shade', style: 'background:rgba(30,26,20,0.68)', 'aria-hidden': 'true' }),
+      cozyNight(),
       h('button', { type: 'button', class: 'dialog-close', 'aria-label': 'Close and go back to the booth', html: ICON.close, onclick: closeOverlay }),
-      h('div', { class: 'airmail envelope-card' },
+      h('div', { class: 'airmail envelope-card' + (n === NIGHTS ? ' eve' : '') },
         h('div', { class: 'stamp' }, h('img', { src: stickerSrc(night.sticker), alt: '' })),
         h('span', { html: post }),
-        h('div', { class: 'env-par' }, 'Par Avion ', h('span', { style: 'color:#2F5A3A', text: '❄' }), ' Night ' + n),
+        h('div', { class: 'env-par' }, n === NIGHTS ? (d.getMonth() === 11 && d.getDate() === 24 ? 'Christmas Eve ' : 'The last night ') : 'Par Avion ', h('span', { style: 'color:#2F5A3A', text: '❄' }), ' Night ' + n),
+        n === NIGHTS ? h('span', { class: 'wax', 'aria-hidden': 'true', text: '✦' }) : null,
         h('div', { class: 'env-to', text: 'To ' + (cal.to || 'you') }),
         h('div', { class: 'env-sub', text: 'from ' + (cal.from || 'someone') + ' · ' + longDate(d) }),
         h('button', { type: 'button', class: 'env-open', 'data-autofocus': true, onclick: onOpen, text: 'Open the letter' })));
@@ -436,6 +601,7 @@
     } else {
       media = h('div', { class: 'letter-sticker' }, h('img', { src: stickerSrc(night.sticker), alt: '' }));
     }
+    var reply;
     var noteEl = h('div', { class: 'letter-text' },
       h('span', { class: 'letter-hand', text: 'Dear ' + to + ',' }), '\n',
       night.note || 'A little surprise, just for tonight.', '\n',
@@ -453,13 +619,22 @@
           h('div', { class: 'flap-for', text: 'for ' + to }))),
       h('div', { class: 'letter-media' }, media));
     var dialog = h('div', { class: 'dialog letter-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Night ' + n + ' letter' },
-      h('img', { class: 'dialog-bg', src: '/art/booth-inside.webp', alt: '', 'aria-hidden': 'true', style: 'filter:blur(3px)' }),
-      h('div', { class: 'dialog-shade', style: 'background:rgba(18,28,56,0.78)', 'aria-hidden': 'true' }),
+      cozyNight(),
       h('button', { type: 'button', class: 'dialog-close', 'aria-label': 'Close and go back to the booth', html: ICON.close, onclick: onBack }),
       h('div', { class: 'letter-wrap' },
         card,
-        replyBox(cal, n, mode, tokens),
+        reply = replyBox(cal, n, mode, tokens),
         ticket('button', { type: 'button', class: 'ticket late', onclick: onBack, 'data-autofocus': true }, 'Back to the booth', ICON.back, true)));
+    // On a phone the reply card sits below the letter: a pill at the bottom points to it until it is in view.
+    if (!(cal.replies && cal.replies[n]) && window.IntersectionObserver) {
+      var pill = h('button', { type: 'button', class: 'write-pill late', hidden: true, onclick: function () {
+        reply.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        var ta = reply.querySelector('textarea'); if (ta) setTimeout(function () { ta.focus({ preventScroll: true }); }, 350);
+      } }, h('span', { html: ICON.bubble }), 'Write back to ' + from);
+      dialog.appendChild(pill);
+      var io = new IntersectionObserver(function (es) { pill.hidden = es[0].isIntersecting; }, { root: dialog, threshold: 0.6 });
+      requestAnimationFrame(function () { io.observe(reply); });
+    }
     // Long notes shrink to fit the top half of the card.
     // Short notes are written big, on every other ruled line; longer ones shrink onto every line.
     requestAnimationFrame(function () {
@@ -539,11 +714,12 @@
   // step: 1..3, ids: {id, key} or null for a calendar that does not exist yet
   function steps(step, ids) {
     var defs = [[1, 'who & when', 'setup'], [2, 'the 12 nights', 'edit'], [3, 'send', 'share']];
+    if (ids) defs.push([4, 'replies', 'replies']);
     var nav = h('nav', { class: 'steps', 'aria-label': 'Steps' });
     defs.forEach(function (d) {
             var cur = d[0] === step, done = d[0] < step;
       var attrs = { class: 'step' + (cur ? ' current' : ''), 'aria-current': cur ? 'step' : null };
-      var dot = h('span', { class: 'step-dot', text: done ? '✓' : String(d[0]), 'aria-hidden': 'true' });
+      var dot = h('span', { class: 'step-dot', html: d[0] === 4 ? ICON.bubble : null, text: d[0] === 4 ? null : done ? '✓' : String(d[0]), 'aria-hidden': 'true' });
       nav.appendChild(ids ? h('a', Object.assign({ href: '#/' + d[2] + '/' + ids.id + '/' + ids.key }, attrs), dot, d[1]) : h('span', attrs, dot, d[1]));
     });
     return nav;
@@ -709,8 +885,8 @@
             h('span', { class: 'windows-count', text: '12 WINDOWS · ' + done + ' of 12 written' }),
             h('button', { type: 'button', class: 'fill-ideas', text: 'Fill empty with ideas', onclick: fillIdeas })),
           h('div', { class: 'progress' }, h('div', { style: 'width:' + Math.round(done / 12 * 100) + '%' })),
-          replyCount ? h('button', { type: 'button', class: 'reply-banner', onclick: function () { for (var i = 0; i < NIGHTS; i++) if (replies[i + 1]) { filter = 'replies'; cur = i; draw(); return; } } },
-            h('span', { html: ICON.bubble20 }), h('span', { class: 'grow', text: name + ' wrote back on ' + replyCount + (replyCount === 1 ? ' night' : ' nights') }), h('span', { class: 'see', text: 'See ›' })) : null,
+          h('a', { class: 'reply-banner', href: '#/replies/' + id + '/' + key },
+            h('span', { html: ICON.bubble20 }), h('span', { class: 'grow', text: replyCount ? name + ' wrote back on ' + replyCount + (replyCount === 1 ? ' night' : ' nights') : 'No replies yet. ' + name + '’s notes back to you will show up here.' }), h('span', { class: 'see', text: 'Replies ›' })),
           h('div', { class: 'filters', role: 'group', 'aria-label': 'Show nights' }, [['all', 'All 12'], ['empty', 'Empty · ' + (12 - done)], ['photo', 'With photo · ' + photos], ['replies', 'Replies · ' + replyCount]].map(function (d) {
             return h('button', { type: 'button', class: 'chip', 'aria-pressed': String(filter === d[0]), text: d[1], onclick: function () {
               filter = d[0];
@@ -888,7 +1064,7 @@
           h('div', { class: 'paper-note' },
             'Keep your private link. It’s where you’ll read ' + name + '’s replies, one per night as she opens them, and edit nights she hasn’t opened yet. Don’t send this one.', h('br'),
             h('button', { type: 'button', class: 'paper-link', text: 'Copy private link', onclick: function () { copy(privateLink, 'Private link copied. Keep it somewhere safe.'); } }),
-            ' · ', h('a', { class: 'paper-link', href: '#/replies/' + id + '/' + key, text: 'See her replies' })),
+            ' · ', h('a', { class: 'paper-link', href: '#/replies/' + id + '/' + key, text: 'Read ' + name + '’s replies' })),
           h('div', { class: 'email-block' },
             h('label', { for: 'f-email', class: 'field-label tight', text: 'Email me my private link (optional), so I can’t lose it' }),
             h('div', { class: 'email-row' }, email,
@@ -927,6 +1103,7 @@
         : unlocked < NIGHTS ? (cal.opened[unlocked] ? 'night ' + (unlocked + 1) + ' opens tomorrow' : 'night ' + unlocked + ' opens tonight') : 'every night is open';
       mount(h('div', { class: 'page replies' },
         h('header', { class: 'page-head page-head-replies' }, h('h1', { class: 'page-title', text: name + '’s replies' })),
+        steps(4, { id: id, key: key }),
         h('div', { class: 'replies-sum' },
           h('div', { class: 'replies-num', text: String(replied) }),
           h('div', { class: 'replies-text' }, (replied === 1 ? 'reply' : 'replies') + ' so far', h('br'), h('span', { text: openedCount + ' of 12 nights opened · ' + nextLine }))),
@@ -946,6 +1123,13 @@
       var returning = seen || anyOpened;
       store.set('adv-seen-' + id, true);
       function calendar() { viewCalendar(cal, 'live'); }
+      var all = Object.keys(cal.opened || {}).length >= NIGHTS;
+      if (isChristmas(cal) || all) {
+        viewWelcome((all ? 'Your photo strip is ready, ' : 'Merry Christmas, ') + (cal.to || 'you') + ' ✦\ntap to step inside', 'Merry Christmas. Step inside', function () {
+          viewCalendar(cal, 'live', { finale: all });
+        }, 'Merry<br> Christmas');
+        return;
+      }
       if (returning) {
         var waiting = cal.unlocked > 0 && !cal.opened[cal.unlocked];
         viewWelcome('Welcome back, ' + (cal.to || 'you') + '\n' + (waiting ? 'night ' + cal.unlocked + ' is waiting ✦' : 'tap to step inside'),
