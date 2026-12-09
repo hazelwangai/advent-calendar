@@ -30,6 +30,8 @@
   var TIMEZONES = [['Asia/Seoul', 'Seoul'], ['Asia/Hong_Kong', 'Hong Kong'], ['Asia/Shanghai', 'Beijing / Shanghai'],
     ['America/New_York', 'New York'], ['Europe/London', 'London'], ['America/Los_Angeles', 'Los Angeles']];
   function tzName(tz) { for (var i = 0; i < TIMEZONES.length; i++) if (TIMEZONES[i][0] === tz) return TIMEZONES[i][1]; return TIMEZONES[0][1]; }
+  var PAPERS = [['cream', 'cream'], ['kraft', 'kraft'], ['sage', 'sage'], ['blush', 'blush'], ['sky', 'winter sky']];
+  function paperOf(p) { for (var i = 0; i < PAPERS.length; i++) if (PAPERS[i][0] === p) return p; return 'cream'; }
   var SPOTIFY_RE = /^https:\/\/(open\.spotify\.com\/(intl-[a-z-]+\/)?(track|album|playlist|episode)\/[A-Za-z0-9]+|spotify\.link\/[A-Za-z0-9]+)([/?#][^\s]*)?$/;
 
   // The twelve frames inside the booth: [night, left%, top%, width%, height%] of the 562.7 × 844 stage.
@@ -78,9 +80,10 @@
   // Design pixels on the 562.7 × 844 stage, scaled to the screen.
   function u(n) { return 'calc(' + n + ' * var(--u))'; }
   function box(l, t, w, hh) { return 'left:' + u(l) + ';top:' + u(t) + ';width:' + u(w) + ';height:' + u(hh) + ';'; }
-  function mount(node, page) {
+  function mount(node, page, paper) {
     closeOverlay();
     document.body.className = page || '';
+    document.body.setAttribute('data-paper', paperOf(paper));
     app.innerHTML = '';
     app.appendChild(node);
     window.scrollTo(0, 0);
@@ -157,7 +160,7 @@
     mount(h('div', { class: 'page' },
       h('header', { class: 'page-head' }, h('h1', { class: 'page-title', text: title })),
       h('p', { class: 'page-lead', text: msg }),
-      action ? h('div', { class: 'page-actions' }, action) : null), 'page-view');
+      action ? h('div', { class: 'page-actions' }, action) : null), 'page-view', document.body.getAttribute('data-paper'));
   }
   var overlayOnClose = null;
   function closeOverlay() {
@@ -259,11 +262,11 @@
     var unlocked = mode === 'preview' ? NIGHTS : cal.unlocked;
     var opened = mode === 'preview' ? {} : Object.assign({}, cal.opened);
     var tokens = live ? store.get('adv-reply-' + cal.id, {}) : {};
-    var toastEl, toastT, opening = false;
+    var toastEl, toastT, opening = false, soonEl, soonTimer;
     function openedCount() { var c = 0; for (var n = 1; n <= NIGHTS; n++) if (opened[n]) c++; return c; }
     function stageToast(msg) {
-      toastEl.textContent = msg; toastEl.hidden = false;
-      clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, 2600);
+      toastEl.textContent = msg; toastEl.hidden = false; if (soonEl) soonEl.hidden = true;
+      clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; if (soonEl) soonEl.hidden = false; }, 2600);
     }
     function status() {
       var all = openedCount() === NIGHTS;
@@ -273,8 +276,36 @@
       if (!opened[unlocked]) return 'Night ' + unlocked + ' of 12 · open one frame today';
       return unlocked < NIGHTS ? 'Night ' + unlocked + ' of 12 · night ' + (unlocked + 1) + ' opens tomorrow' : 'Night 12 of 12 · open the frames you missed';
     }
+    // When the next night unlocks: the server's time for her link, local midnight for the sample.
+    var nextAt = mode === 'demo' ? addDays(new Date(new Date().setHours(0, 0, 0, 0)), 1).getTime() : cal.nextAt;
+    function waitingForTomorrow() {
+      if (mode === 'preview' || !nextAt || unlocked >= NIGHTS) return false;
+      return unlocked === 0 || !!opened[unlocked];
+    }
+    function countdown() {
+      clearInterval(soonTimer);
+      if (!waitingForTomorrow()) return null;
+      var left = h('span', { class: 'soon-left' });
+      function tick() {
+        var ms = nextAt - Date.now();
+        if (ms <= 0) { clearInterval(soonTimer); if (live) route(); return; }
+        var m = Math.ceil(ms / 60000), hh = Math.floor(m / 60);
+        left.textContent = hh ? hh + 'h ' + (m % 60) + 'm' : m + 'm';
+      }
+      tick(); soonTimer = setInterval(function () { if (!left.isConnected) return clearInterval(soonTimer); tick(); }, 30000);
+      return soonEl = h('div', { class: 'soon', role: 'status', style: 'left:' + u(150) + ';top:' + u(578) + ';width:' + u(262) },
+        h('div', { class: 'soon-title', text: unlocked === 0 ? 'See you on ' + shortDate(nightDate(cal, 1)) : 'See you tomorrow' }),
+        h('div', { class: 'soon-time' }, left, h('span', { class: 'soon-to', text: ' to go' })));
+    }
+    function dateChip() {
+      var d = parseDay(cal.today || ymd(new Date()));
+      return h('div', { class: 'date-chip', 'aria-label': 'Today is ' + longDate(d) },
+        h('span', { class: 'date-chip-m', text: MONTHS[d.getMonth()].toLowerCase(), 'aria-hidden': 'true' }),
+        h('span', { class: 'date-chip-d', text: String(d.getDate()), 'aria-hidden': 'true' }));
+    }
     function render() {
       var finale = openedCount() === NIGHTS;
+      soonEl = null;
       var stage = h('div', { class: 'stage' },
         h('img', { class: 'stage-img', src: '/art/booth-inside.webp', alt: '', 'aria-hidden': 'true' }),
         h('header', { class: 'cal-head', style: box(131.9, 70.3, 291.2, 131.9) },
@@ -291,6 +322,7 @@
         }),
         finale ? h('button', { type: 'button', class: 'finale', 'aria-label': 'Merry Christmas. Print the photo strip', style: box(204.4, 571.5, 155, 82.4), onclick: printStrip },
           h('span', { class: 'finale-merry', text: 'Merry' }), h('span', { class: 'finale-xmas', text: 'Christmas' }), h('span', { class: 'finale-tap', text: '✦ tap to print ✦' })) : null,
+        finale ? null : countdown(),
         toastEl = h('div', { class: 'stage-toast', role: 'status', hidden: true, style: 'left:' + u(120) + ';top:' + u(560) + ';width:' + u(322) }),
         h('section', { class: 'shelf', style: 'left:' + u(93.4) + ';top:' + u(693.4) + ';width:' + u(375.8) },
           h('div', { class: 'shelf-head' },
@@ -306,7 +338,7 @@
             })(s);
             return out;
           })())));
-      mount(h('div', { class: 'screen inside', style: '--bg:url(/art/booth-inside.webp)' }, stage), 'stage-view');
+      mount(h('div', { class: 'screen inside', style: '--bg:url(/art/booth-inside.webp)' }, stage, dateChip()), 'stage-view', cal.paper);
     }
     function tap(n) {
       if (opening) return;
@@ -487,13 +519,12 @@
   }
   // step: 1..3, ids: {id, key} or null for a calendar that does not exist yet
   function steps(step, ids) {
-    var defs = [[1, 'Who & when', 'setup'], [2, 'The 12 nights', 'edit'], [3, 'Send', 'share']];
+    var defs = [[1, 'who & when', 'setup'], [2, 'the 12 nights', 'edit'], [3, 'send', 'share']];
     var nav = h('nav', { class: 'steps', 'aria-label': 'Steps' });
-    defs.forEach(function (d, i) {
-      if (i) nav.appendChild(h('span', { class: 'step-line', 'aria-hidden': 'true' }));
-      var cur = d[0] === step, done = d[0] < step;
+    defs.forEach(function (d) {
+            var cur = d[0] === step, done = d[0] < step;
       var attrs = { class: 'step' + (cur ? ' current' : ''), 'aria-current': cur ? 'step' : null };
-      var dot = h('span', { class: 'step-dot' + (cur || done ? ' filled' : ''), text: done ? '✓' : String(d[0]) });
+      var dot = h('span', { class: 'step-dot', text: done ? '✓' : String(d[0]), 'aria-hidden': 'true' });
       nav.appendChild(ids ? h('a', Object.assign({ href: '#/' + d[2] + '/' + ids.id + '/' + ids.key }, attrs), dot, d[1]) : h('span', attrs, dot, d[1]));
     });
     return nav;
@@ -518,7 +549,7 @@
   // ---------- 6 · Setup: who & when ----------
   function viewSetup(id, key) {
     if (id) return loadOwned(id, key, function (cal) { drawSetup(cal, { id: id, key: key }); });
-    drawSetup({ to: '', from: '', start: defaultStart(), tz: TIMEZONES[0][0] }, null);
+    drawSetup({ to: '', from: '', start: defaultStart(), tz: TIMEZONES[0][0], paper: 'cream' }, null);
   }
   function drawSetup(cal, ids) {
     function field(idAttr, label, input) { return h('div', null, h('label', { for: idAttr, class: 'field-label', text: label }), input); }
@@ -528,10 +559,21 @@
     var tz = h('select', { id: 'f-tz', class: 'field field-select' }, TIMEZONES.map(function (t) { return h('option', { value: t[0], text: t[1] }); })); tz.value = cal.tz || TIMEZONES[0][0];
     var endEl = h('span', { text: endText(start.value) + ' ' });
     start.addEventListener('change', function () { if (/^\d{4}-\d{2}-\d{2}$/.test(start.value)) endEl.textContent = endText(start.value) + ' '; });
+    var paper = paperOf(cal.paper);
+    var swatches = h('div', { class: 'swatches', role: 'radiogroup', 'aria-labelledby': 'paper-label' });
+    function drawSwatches() {
+      swatches.innerHTML = '';
+      PAPERS.forEach(function (p) {
+        swatches.appendChild(h('button', { type: 'button', role: 'radio', class: 'swatch', 'aria-checked': String(p[0] === paper), onclick: function () {
+          paper = p[0]; document.body.setAttribute('data-paper', paper); drawSwatches();
+        } }, h('span', { class: 'swatch-dot', 'data-swatch': p[0], 'aria-hidden': 'true' }), h('span', { class: 'swatch-name', text: p[1] })));
+      });
+    }
+    drawSwatches();
     var err = h('div', { class: 'form-err', role: 'alert' });
     var next = h('button', { type: 'button', class: 'btn-red btn-next', onclick: go }, 'Next: write the 12 nights', h('span', { html: ICON.next }));
     function go() {
-      var data = { to: to.value.trim(), from: from.value.trim(), start: start.value, tz: tz.value };
+      var data = { to: to.value.trim(), from: from.value.trim(), start: start.value, tz: tz.value, paper: paper };
       if (!data.to) { err.textContent = 'Add who this calendar is for.'; to.focus(); return; }
       if (!data.from) { err.textContent = 'Add your name so she knows who it is from.'; from.focus(); return; }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) { err.textContent = 'Pick the date night 1 opens.'; start.focus(); return; }
@@ -559,10 +601,13 @@
         h('details', { class: 'how' },
           h('summary', null, endEl, h('span', { class: 'how-link', text: 'How it works' })),
           h('div', { class: 'how-body', text: 'Each night unlocks at midnight her time. Missed nights stay open, and she can reply once to each night she opens.' })),
+        h('div', { id: 'paper-label', class: 'field-label paper-label', text: 'Paper' }),
+        h('div', { class: 'paper-hint', text: 'The colour of the pages, the sticker shelf and her reply card.' }),
+        swatches,
         err),
       h('div', { class: 'setup-foot' },
         h('img', { class: 'cat', src: CAT, alt: 'A Christmas cat wrapped in lights' }),
-        next)), 'page-view');
+        next)), 'page-view', paper);
   }
 
   // ---------- image compression (smaller uploads) ----------
@@ -605,7 +650,7 @@
   function viewEditor(id, key) {
     loadOwned(id, key, function (cal) {
       var ids = { id: id, key: key };
-      var data = { to: cal.to, from: cal.from, start: cal.start || defaultStart(), tz: cal.tz, nights: cal.nights };
+      var data = { to: cal.to, from: cal.from, start: cal.start || defaultStart(), tz: cal.tz, paper: paperOf(cal.paper), nights: cal.nights };
       var opened = cal.opened || {}, replies = cal.replies || {};
       var cur = 0, filter = 'all', saveTimer, saving = false, dirty = false;
       var savedEl = h('div', { class: 'saved', text: 'All changes saved' });
@@ -782,7 +827,7 @@
           savedEl,
           h('div', { class: 'foot-btns' },
             h('button', { type: 'button', class: 'btn-line', text: 'Preview', onclick: preview }),
-            h('button', { type: 'button', class: 'btn-red', text: 'Next: send ›', onclick: next })))), 'page-view');
+            h('button', { type: 'button', class: 'btn-red', text: 'Next: send ›', onclick: next })))), 'page-view', data.paper);
     });
   }
 
@@ -835,7 +880,7 @@
                 location.href = 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent('My private link: twelve nights for ' + (cal.to || 'you')) +
                   '&body=' + encodeURIComponent('Keep this link to read replies and edit nights that haven’t been opened yet. Don’t share it.\n\n' + privateLink);
               } }))),
-          offBtn)), 'page-view');
+          offBtn)), 'page-view', cal.paper);
     });
   }
 
@@ -870,7 +915,7 @@
         future.length ? [h('div', { class: 'to-come', text: 'STILL TO COME' }), h('div', { class: 'future-grid' }, future)] : null,
         h('div', { class: 'replies-btns' },
           h('a', { class: 'btn-line', href: '#/edit/' + id + '/' + key, text: 'Edit future nights' }),
-          h('a', { class: 'btn-red', href: '#/preview/' + id + '/' + key, text: 'View her calendar' }))), 'page-view');
+          h('a', { class: 'btn-red', href: '#/preview/' + id + '/' + key, text: 'View her calendar' }))), 'page-view', cal.paper);
     });
   }
 

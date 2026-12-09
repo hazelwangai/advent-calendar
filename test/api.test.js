@@ -142,3 +142,21 @@ test('reminders use London time', async () => {
   assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 12);
   assert.match(ics, /DTSTART:20261213T200000Z/);
 });
+
+test('nextAt is the next midnight in her time zone', async () => {
+  const { call, base } = await setup();
+  // Dec 18 09:00 Seoul: night 6 is open, night 7 unlocks Dec 19 00:00 Seoul = Dec 18 15:00 UTC.
+  let r = await call('GET', base);
+  assert.equal(r.body.nextAt, T('2026-12-18T15:00:00Z'));
+  r = await call('GET', base, null, { now: T('2026-12-30T00:00:00Z') });
+  assert.equal(r.body.nextAt, null);
+});
+
+test('the paper colour is kept, and unknown colours fall back to cream', async () => {
+  const { call, base, key } = await setup();
+  assert.equal((await call('GET', base)).body.paper, 'cream');
+  await call('PUT', base, { to: 'Maya', from: 'Hazel', start: '2026-12-13', tz: 'Asia/Seoul', paper: 'sage', nights }, { key });
+  assert.equal((await call('GET', base)).body.paper, 'sage');
+  await call('PUT', base, { to: 'Maya', from: 'Hazel', start: '2026-12-13', tz: 'Asia/Seoul', paper: 'neon', nights }, { key });
+  assert.equal((await call('GET', base)).body.paper, 'cream');
+});
