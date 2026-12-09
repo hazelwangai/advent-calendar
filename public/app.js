@@ -295,7 +295,8 @@
         h('section', { class: 'shelf', style: 'left:' + u(93.4) + ';top:' + u(693.4) + ';width:' + u(375.8) },
           h('div', { class: 'shelf-head' },
             h('span', { class: 'shelf-count', text: 'your stickers · ' + openedCount() + ' of 12' }),
-            finale || mode === 'demo' ? h('a', { class: 'shelf-make', href: '#/new', text: 'Make one for someone ♡' }) : null),
+            finale || mode === 'demo' ? h('a', { class: 'shelf-make', href: '#/new', text: 'Make one for someone ♡' })
+              : cal.unlocked < NIGHTS ? h('a', { class: 'shelf-make', href: '/api/calendars/' + cal.id + '/reminders.ics', 'aria-label': 'Add a reminder for each night to my calendar', text: '⏰ Remind me nightly' }) : null),
           h('div', { class: 'shelf-grid' }, (function () {
             var out = [];
             for (var s = 1; s <= NIGHTS; s++) (function (s) {
@@ -811,11 +812,11 @@
             h('div', { class: 'share-par', text: 'PAR AVION' }),
             h('div', { class: 'share-to', text: 'To ' + (cal.to || 'you') }),
             h('div', { class: 'share-sub', text: '12 letters inside, from ' + (cal.from || 'me') })),
-          h('p', { class: 'share-lead', text: 'The first window lights up on ' + shortDate(parseDay(cal.start)) + '. Anyone with this link can open it.' }),
+          h('p', { class: 'share-lead', text: 'The first window lights up on ' + shortDate(parseDay(cal.start)) + '. Anyone with this link can open it. Inside, ' + (cal.to || 'they') + ' can tap “Remind me nightly” to get an 8pm reminder each night.' }),
           h('div', { class: 'linkbox', text: link }),
           h('div', { class: 'share-btns' },
             h('button', { type: 'button', class: 'btn-red', text: 'Share…', onclick: function () {
-              if (navigator.share) navigator.share({ title: 'The Season of Wonder', text: 'I made you a 12-night advent calendar ♡ One window lights up each night.', url: link }).catch(function () {});
+              if (navigator.share) navigator.share({ title: 'The Season of Wonder', text: 'I made you a 12-night advent calendar ♡ One window lights up each night. Tap “Remind me nightly” inside so you don’t miss one.', url: link }).catch(function () {});
               else copy(link, 'Link copied. Paste it into WeChat or any chat.');
             } }),
             h('button', { type: 'button', class: 'btn-line', text: 'Copy link', onclick: function () { copy(link, 'Link copied. Paste it into WeChat or any chat.'); } }),

@@ -11,6 +11,8 @@ Rules the server enforces:
 - She can reply once to each opened night and edit that reply for 5 minutes.
 - Once she has opened a night, the creator can no longer change it.
 - The creator can turn the share link off and on again from the share page.
+- `GET /api/calendars/<id>/reminders.ics` gives her one calendar reminder per night still to come,
+  at 8pm in the calendar's time zone (the "Remind me nightly" link on the sticker shelf).
 
 ## Run locally
 

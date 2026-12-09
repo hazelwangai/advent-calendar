@@ -91,12 +91,13 @@ module.exports = async (req, res) => {
       key: req.headers['x-edit-key'],
       readBody: (limit) => streamBody(req, limit),
       store,
+      origin: req.headers.host ? (req.headers['x-forwarded-proto'] || 'https') + '://' + req.headers.host : '',
     });
     res.statusCode = r.status;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     for (const [k, v] of Object.entries(r.headers || {})) res.setHeader(k, v);
-    res.end(JSON.stringify(r.body));
+    res.end(r.text != null ? r.text : JSON.stringify(r.body));
   } catch (e) {
     console.error(e);
     res.statusCode = 500;

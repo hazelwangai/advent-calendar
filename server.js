@@ -52,9 +52,10 @@ const server = http.createServer(async (req, res) => {
     const r = await handleApi({
       method: req.method, pathname: url.pathname, key: req.headers['x-edit-key'],
       readBody: (limit) => streamBody(req, limit), store,
+      origin: (req.headers['x-forwarded-proto'] || 'http') + '://' + (req.headers.host || 'localhost:' + PORT),
     });
     res.writeHead(r.status, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', ...(r.headers || {}) });
-    return res.end(JSON.stringify(r.body));
+    return res.end(r.text != null ? r.text : JSON.stringify(r.body));
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   const pm = url.pathname.match(PHOTO_URL_RE);

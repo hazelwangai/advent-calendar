@@ -112,3 +112,33 @@ test('the share link can be turned off and on', async () => {
   await call('POST', base + '/share', { on: true }, { key });
   assert.equal((await call('GET', base)).status, 200);
 });
+
+test('reminders.ics has one 8pm event per night still to come', async () => {
+  const { call, base, id } = await setup();
+  // Dec 18 09:00 Seoul: night 6 is today, so nights 6–12 get reminders.
+  const r = await call('GET', base + '/reminders.ics');
+  assert.equal(r.status, 200);
+  assert.match(r.headers['Content-Type'], /text\/calendar/);
+  const ics = r.text;
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 7);
+  assert.match(ics, /SUMMARY:Night 6 is open/);
+  assert.doesNotMatch(ics, /Night 5 is open/);
+  // 20:00 Seoul on Dec 18 is 11:00 UTC.
+  assert.match(ics, /DTSTART:20261218T110000Z/);
+  assert.match(ics, new RegExp('UID:' + id + '-night-12@'));
+  assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
+});
+
+test('reminders follow the share switch', async () => {
+  const { call, base, key } = await setup();
+  await call('POST', base + '/share', { on: false }, { key });
+  assert.equal((await call('GET', base + '/reminders.ics')).status, 410);
+});
+
+test('reminders use London time', async () => {
+  const call = client(memoryStore());
+  const c = await call('POST', '/api/calendars', { to: 'A', from: 'B', start: '2026-12-13', tz: 'Europe/London', nights }, { now: T('2026-12-01T00:00:00Z') });
+  const ics = (await call('GET', '/api/calendars/' + c.body.id + '/reminders.ics', null, { now: T('2026-12-01T00:00:00Z') })).text;
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 12);
+  assert.match(ics, /DTSTART:20261213T200000Z/);
+});
