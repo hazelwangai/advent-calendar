@@ -181,7 +181,8 @@ button:disabled { cursor: default; }
 @keyframes develop-in { 0% { opacity: 0; transform: translateY(10px); filter: sepia(1) brightness(.25) contrast(.8); } 35% { opacity: 1; transform: none; } 100% { opacity: 1; transform: none; filter: none; } }
 @keyframes xmas-glow { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
 .xmas-dialog { background: #141A30; padding: 56px 16px 28px; }
-.xmas-scene { position: fixed; inset: -12px; background: linear-gradient(180deg, rgba(14,20,44,.45), rgba(14,20,44,.2) 35%, rgba(14,20,44,.55) 80%), url(/art/rink.webp) 50% 70% / cover no-repeat; filter: blur(2px) brightness(.72); }
+.xmas-scene { position: fixed; inset: -12px; background: linear-gradient(180deg, rgba(14,20,44,.45), rgba(14,20,44,.2) 35%, rgba(14,20,44,.55) 80%), url(/art/street.webp) 50% 60% / cover no-repeat; filter: brightness(.85); }
+@media (max-aspect-ratio: 1/1) { .xmas-scene { background-position: 0 0, 86% 60%; } } /* phones: the tower and the stone wall, not the empty middle */
 .xmas-snow { position: fixed; }
 .xmas-glow { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 50% 40% at 50% 45%, rgba(255,200,120,.22), transparent 70%); animation: xmas-glow 4s ease-in-out infinite; }
 .xmas-wrap { position: relative; display: flex; flex-direction: column; align-items: center; width: min(560px, 100%); text-align: center; }
@@ -296,18 +297,15 @@ body[data-paper="sky"] { --paper: #E7EDF3; --paper-edge: #CCD6E1; }
 .side-wall { display: none; }
 @container screen (min-aspect-ratio: 2/3) {
   .inside::before { display: none; }
-  .side-wall { position: absolute; top: 0; bottom: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 3.2cqh; padding: 5cqh max(2.2cqh, 9%) 4cqh; pointer-events: none; width: calc(50cqw - 100cqh / 3 + 2.6cqh);
-    background: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 3px, rgba(0,0,0,.04) 3px 7px), linear-gradient(90deg, #22382D, #2E4A3C 40%, #2A4436 70%, #1E3128); }
-  .side-left { left: 0; box-shadow: inset -2.4cqh 0 3cqh rgba(10,18,12,.55), 1cqh 0 3cqh rgba(20,14,6,.5); }
-  .side-right { right: 0; box-shadow: inset 2.4cqh 0 3cqh rgba(10,18,12,.55), -1cqh 0 3cqh rgba(20,14,6,.5); }
-  .side-window { position: relative; flex: 1; width: 100%; max-width: 52cqh; overflow: hidden; border-radius: 999px 999px 10px 10px;
-    border: 1.3cqh solid #18291F; box-shadow: 0 0 0 .35cqh #4D6B57, inset 0 0 0 .35cqh #0F1B14, 0 1cqh 2.4cqh rgba(0,0,0,.45); background: #1C2238; }
-  .side-view { position: absolute; inset: -6px; background: url(/art/rink.webp) no-repeat; background-size: auto 150%; filter: blur(1px) brightness(1.02) saturate(.95); }
-  .side-left .side-view { background-position: 8% 46%; }
-  .side-right .side-view { background-position: 92% 30%; }
-  .side-window::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 75% 65% at 50% 45%, transparent 55%, rgba(235,242,255,.42) 100%), linear-gradient(180deg, rgba(20,26,50,.25), transparent 40%); }
-  .side-bar { position: absolute; z-index: 1; left: 0; right: 0; top: 46%; height: 1.2cqh; background: #18291F; box-shadow: 0 .3cqh 0 #4D6B57; }
-  .side-panel { flex: none; width: 100%; max-width: 52cqh; height: 17cqh; border: .5cqh solid #1A2B21; border-radius: .6cqh; box-shadow: inset 0 0 0 .4cqh #3E5C48, inset 0 1cqh 2cqh rgba(0,0,0,.3); }
+  /* painted green walls with arched windows onto snowy Seoul (art/wall-*.webp, cut from one 1672x941 painting);
+     each is pinned to its inner edge at full height, so the painted door jamb always meets the booth */
+  .side-wall { display: block; position: absolute; top: 0; bottom: 0; z-index: 7; pointer-events: none; width: calc(50cqw - 100cqh / 3 + 2.6cqh); background-color: #1F3428; background-repeat: no-repeat; background-size: auto 100%; }
+  .side-left { left: 0; background-image: url(/art/wall-left.webp); background-position: right top; box-shadow: 1cqh 0 3cqh rgba(20,14,6,.45); }
+  .side-right { right: 0; background-image: url(/art/wall-right.webp); background-position: left top; box-shadow: -1cqh 0 3cqh rgba(20,14,6,.45); }
+  /* live snow over the painted glass: glass sits 2.7-25.1% (left) / 3.2-25.3% (right) of the painting's height in from the jamb */
+  .side-glass { position: absolute; top: 7.6cqh; height: 68.6cqh; width: 22.2cqh; overflow: hidden; border-radius: 999px 999px 1.5cqh 1.5cqh; }
+  .side-left .side-glass { right: 2.8cqh; }
+  .side-right .side-glass { left: 3.2cqh; }
   .inside .date-chip { z-index: 8; }
 }
 .shelf { background: color-mix(in srgb, var(--paper) 94%, transparent); border-color: var(--paper-edge); border-radius: 14px; }

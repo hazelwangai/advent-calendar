@@ -358,8 +358,7 @@
   // Wide screens: the booth's side walls have arched windows onto the snowy city at night.
   function boothWindow(side) {
     return h('div', { class: 'side-wall side-' + side, 'aria-hidden': 'true' },
-      h('div', { class: 'side-window' }, h('div', { class: 'side-view' }), snowfall(0.7, 2.2), h('span', { class: 'side-bar' })),
-      h('div', { class: 'side-panel' }));
+      h('div', { class: 'side-glass' }, snowfall(0.5, 2)));
   }
 
   // ---------- 3 · Inside the booth (the calendar) ----------
