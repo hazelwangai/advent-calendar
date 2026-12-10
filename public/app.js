@@ -1169,7 +1169,8 @@
 
   // ---------- router ----------
   function route() {
-    var p = location.hash.replace(/^#\/?/, '').split('/');
+    // ids and keys are letters and digits; drop punctuation a chat app glued on (a trailing '.', ')' or quote)
+    var p = location.hash.replace(/^#\/?/, '').split('/').map(function (x) { return x.replace(/[^A-Za-z0-9]/g, ''); });
     if (p[0] === 'c' && p[1]) return recipient(p[1]);
     if (p[0] === 'preview' && p[1] && p[2]) return previewCalendar(p[1], p[2]);
     if (p[0] === 'new') return viewSetup();
