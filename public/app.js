@@ -482,24 +482,7 @@
       if (!live) return show();
       api('POST', '/api/calendars/' + cal.id + '/open', { night: n }).then(show, show);
     }
-    function showFinale() { opening = true; showOverlay(finaleView(cal, printStrip, closeOverlay), function () { opening = false; }); }
-    function printStrip() {
-      var sheet = h('div', { class: 'print-sheet' },
-        h('h1', { text: 'Twelve nights for ' + (cal.to || 'you') }),
-        h('div', { class: 'print-from', text: 'from ' + (cal.from || 'someone') }),
-        h('div', { class: 'print-strips' }, [0, 1, 2].map(function (col) {
-          return h('div', { class: 'print-strip' }, [1, 2, 3, 4].map(function (row) {
-            var n = col * 4 + row, x = cal.nights[n - 1];
-            return h('figure', null,
-              x.photo ? h('img', { src: x.photo, alt: '' }) : h('img', { class: 'print-sticker', src: stickerSrc(x.sticker), alt: '' }),
-              h('figcaption', { text: 'Night ' + n + ' · ' + shortDate(nightDate(cal, n)) }));
-          }));
-        })));
-      var holder = document.getElementById('print');
-      holder.innerHTML = ''; holder.appendChild(sheet);
-      var imgs = [].slice.call(sheet.querySelectorAll('img'));
-      Promise.all(imgs.map(function (i) { return i.complete ? 0 : new Promise(function (r) { i.onload = i.onerror = r; }); })).then(function () { window.print(); });
-    }
+    function showFinale() { opening = true; showOverlay(finaleView(cal, mode, closeOverlay), function () { opening = false; }); }
     render();
     if (ctx && ctx.openNight) tap(ctx.openNight);
     if (ctx && ctx.finale && openedCount() === NIGHTS) showFinale();
@@ -534,18 +517,265 @@
     return out;
   }
 
-  // ---------- Christmas: all twelve frames develop into one photo strip ----------
+  // ---------- Christmas: all twelve frames develop into one photo strip, and she can make it hers ----------
   function isChristmas(cal) { var d = parseDay(cal.today || ymd(new Date())); return d.getMonth() === 11 && d.getDate() >= 25 || !!cal.start && cal.today > ymd(nightDate(cal, NIGHTS)); }
-  function finaleView(cal, onPrint, onBack) {
-    var to = cal.to || 'you', from = cal.from || 'someone';
-    var strips = h('div', { class: 'xmas-strips' }, [0, 1, 2].map(function (col) {
-      return h('div', { class: 'xmas-strip' }, [1, 2, 3, 4].map(function (row) {
-        var n = col * 4 + row, x = cal.nights[n - 1];
-        return h('figure', { class: 'xmas-frame', style: 'animation-delay:' + (0.6 + (n - 1) * 0.28).toFixed(2) + 's' },
-          x.photo && x.media !== 'song' ? h('img', { src: x.photo, alt: 'Night ' + n }) : h('img', { class: 'xmas-sticker', src: stickerSrc(x.sticker), alt: 'Night ' + n }),
-          h('figcaption', { text: String(n) }));
-      }));
+  // strip colour: [paper, ink for the frame numbers, name]
+  var STRIP_COLORS = { cream: ['#FBF1DC', '#8E2B22', 'Cream'], red: ['#B8372D', '#FBEBD0', 'Christmas red'], pine: ['#2F5A3A', '#F5E6C4', 'Pine green'], kraft: ['#C9A274', '#5A3A1E', 'Kraft paper'] };
+  var STRIP_TILT = [[-3, 0], [0, -8], [3, 0]]; // how the three strips lie: [degrees, px lift]
+  function stripDesign(cal) {
+    var s = cal.strip || {};
+    return { frames: Object.assign({}, s.frames), color: STRIP_COLORS[s.color] ? s.color : 'cream', caption: s.caption || '',
+      stickers: (s.stickers || []).map(function (x) { return Object.assign({}, x); }) };
+  }
+  // What a frame shows: her own photo, else the night's photo, else its sticker.
+  function frameSrc(cal, d, n) {
+    var x = cal.nights[n - 1];
+    if (d.frames[n]) return { src: d.frames[n], photo: true };
+    if (x.photo && x.media !== 'song') return { src: x.photo, photo: true };
+    return { src: stickerSrc(x.sticker), photo: false };
+  }
+
+  // The three strips, the caption and the stickers on top, as one board.
+  // opts: { develop (first showing), light (on a paper page), onChange, onPick(n) }
+  function stripBoard(cal, d, opts) {
+    var editing = false, sel = -1, busy = {};
+    var strips = h('div', { class: 'xmas-strips' }), layer = h('div', { class: 'xmas-layer' }), capBox = h('div', { class: 'xmas-cap-box' });
+    var board = h('div', { class: 'xmas-board' + (opts.light ? ' light' : '') + (opts.develop ? ' develop' : '') }, strips, capBox, layer);
+    function paint() { var c = STRIP_COLORS[d.color]; board.style.setProperty('--strip', c[0]); board.style.setProperty('--strip-ink', c[1]); }
+    function drawStrips() {
+      strips.innerHTML = '';
+      [0, 1, 2].forEach(function (col) {
+        strips.appendChild(h('div', { class: 'xmas-strip', style: 'transform:translateY(' + STRIP_TILT[col][1] + 'px) rotate(' + STRIP_TILT[col][0] + 'deg)' }, [1, 2, 3, 4].map(function (row) {
+          var n = col * 4 + row, f = frameSrc(cal, d, n);
+          var inner = [h('img', { class: f.photo ? '' : 'xmas-sticker', src: f.src, alt: '' }), h('figcaption', { text: String(n), 'aria-hidden': 'true' })];
+          var delay = opts.develop ? 'animation-delay:' + (0.6 + (n - 1) * 0.28).toFixed(2) + 's' : '';
+          if (!editing) return h('figure', { class: 'xmas-frame', style: delay, role: 'img', 'aria-label': 'Night ' + n }, inner);
+          return h('div', { class: 'xmas-frame editable' + (busy[n] ? ' busy' : '') },
+            h('button', { type: 'button', class: 'xmas-frame-pick', 'aria-label': 'Night ' + n + ': put in your own photo', onclick: function () { opts.onPick(n); } }, inner,
+              h('span', { class: 'xmas-cam', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>' })),
+            d.frames[n] ? h('button', { type: 'button', class: 'xmas-undo', 'aria-label': 'Night ' + n + ': put the original back', text: '↺', onclick: function () { delete d.frames[n]; drawStrips(); opts.onChange(); } }) : null);
+        })));
+      });
+    }
+    function drawCaption() {
+      capBox.innerHTML = '';
+      if (editing) {
+        var input = h('input', { class: 'xmas-caption', maxlength: '60', placeholder: 'write a caption…', 'aria-label': 'Caption for your strip', value: d.caption });
+        input.addEventListener('input', function () { d.caption = input.value; opts.onChange(); });
+        capBox.appendChild(input);
+      } else if (d.caption) capBox.appendChild(h('div', { class: 'xmas-caption', text: d.caption }));
+    }
+    function place(el, st) { el.style.left = (st.x * 100) + '%'; el.style.top = (st.y * 100) + '%'; el.style.transform = 'translate(-50%,-50%) rotate(' + st.r + 'deg)'; }
+    function drawStickers() {
+      layer.innerHTML = '';
+      d.stickers.forEach(function (st, i) {
+        var img = h('img', { src: stickerSrc(st.s), alt: '', draggable: 'false' });
+        if (!editing) { var still = h('div', { class: 'xmas-stk' }, img); place(still, st); layer.appendChild(still); return; }
+        var el = h('div', { class: 'xmas-stk editable' + (sel === i ? ' on' : ''), tabindex: '0', role: 'button', 'aria-label': (STICKERS[st.s] || 'Sticker') + '. Drag or use the arrow keys to move it' }, img,
+          sel === i ? h('button', { type: 'button', class: 'xmas-stk-x', 'aria-label': 'Take this sticker off', text: '×', onpointerdown: function (e) { e.stopPropagation(); }, onclick: function () { remove(i); } }) : null);
+        place(el, st);
+        var start = null;
+        el.addEventListener('pointerdown', function (e) {
+          if (e.button) return;
+          e.preventDefault(); el.setPointerCapture(e.pointerId);
+          var r = board.getBoundingClientRect();
+          start = { px: e.clientX, py: e.clientY, x: st.x, y: st.y, w: r.width, h: r.height, moved: false };
+        });
+        el.addEventListener('pointermove', function (e) {
+          if (!start) return;
+          var dx = e.clientX - start.px, dy = e.clientY - start.py;
+          if (Math.abs(dx) + Math.abs(dy) > 4) start.moved = true;
+          st.x = clamp01(start.x + dx / start.w); st.y = clamp01(start.y + dy / start.h); place(el, st);
+        });
+        function end() {
+          if (!start) return;
+          var moved = start.moved; start = null;
+          if (moved) opts.onChange(); else { sel = sel === i ? -1 : i; drawStickers(); focusSticker(i); }
+        }
+        el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+        el.addEventListener('keydown', function (e) {
+          var step = e.shiftKey ? 0.08 : 0.02, k = e.key;
+          if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); remove(i); return; }
+          if (k === 'Enter' || k === ' ') { e.preventDefault(); sel = sel === i ? -1 : i; drawStickers(); focusSticker(i); return; }
+          var mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[k];
+          if (!mv) return;
+          e.preventDefault(); st.x = clamp01(st.x + mv[0]); st.y = clamp01(st.y + mv[1]); place(el, st); opts.onChange();
+        });
+        layer.appendChild(el);
+      });
+    }
+    function focusSticker(i) { var el = layer.children[i]; if (el) el.focus({ preventScroll: true }); }
+    function remove(i) { d.stickers.splice(i, 1); sel = -1; drawStickers(); opts.onChange(); }
+    function draw() { paint(); drawStrips(); drawCaption(); drawStickers(); }
+    draw();
+    if (opts.develop) setTimeout(function () { board.classList.remove('develop'); }, 6500);
+    return {
+      el: board,
+      setEditing: function (on) { editing = on; sel = -1; board.classList.toggle('editing', on); board.classList.remove('develop'); draw(); },
+      setBusy: function (n, on) { if (on) busy[n] = 1; else delete busy[n]; drawStrips(); },
+      redraw: draw,
+      addSticker: function (s) {
+        if (d.stickers.length >= 24) return false;
+        d.stickers.push({ s: s, x: clamp01(0.5 + (Math.random() - 0.5) * 0.4), y: clamp01(0.42 + (Math.random() - 0.5) * 0.4), r: Math.round((Math.random() - 0.5) * 28) });
+        sel = d.stickers.length - 1; drawStickers(); focusSticker(sel); opts.onChange(); return true;
+      }
+    };
+  }
+  function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+
+  // ---------- the strip as a picture (Save as image, and Print) ----------
+  function loadImg(src) {
+    return new Promise(function (resolve) { var i = new Image(); i.onload = function () { resolve(i); }; i.onerror = function () { resolve(null); }; i.src = src; });
+  }
+  function drawCover(ctx, img, x, y, w, hh, contain, pad) {
+    if (!img) return;
+    var iw = img.naturalWidth, ih = img.naturalHeight;
+    if (contain) { var s = Math.min((w - 2 * pad) / iw, (hh - 2 * pad) / ih); ctx.drawImage(img, x + (w - iw * s) / 2, y + (hh - ih * s) / 2, iw * s, ih * s); return; }
+    var k = Math.max(w / iw, hh / ih), sw = w / k, sh = hh / k;
+    ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, hh);
+  }
+  // Redraws the board from its layout (offsets ignore the strips' tilt, so the tilt is applied here).
+  function stripImage(cal, d, boardEl) {
+    var bw = boardEl.offsetWidth, bh = boardEl.offsetHeight;
+    var pad = Math.round(bw * 0.09), head = Math.round(bw * 0.27), foot = Math.round(bw * 0.07);
+    var W = bw + 2 * pad, H = head + bh + foot, k = Math.min(3, 2000 / W);
+    var root = getComputedStyle(document.documentElement);
+    var titleFont = root.getPropertyValue('--f-title').trim() || 'serif', handFont = root.getPropertyValue('--f-hand').trim() || 'cursive';
+    var srcs = { bg: '/art/street.webp' };
+    for (var n = 1; n <= NIGHTS; n++) srcs['f' + n] = frameSrc(cal, d, n).src;
+    d.stickers.forEach(function (st) { srcs['s' + st.s] = stickerSrc(st.s); });
+    var keys = Object.keys(srcs), imgs = {};
+    return Promise.all(keys.map(function (key) { return loadImg(srcs[key]).then(function (i) { imgs[key] = i; }); }))
+      .then(function () { return document.fonts ? Promise.all([document.fonts.load('italic 600 40px ' + titleFont), document.fonts.load('400 40px ' + handFont), document.fonts.load('700 40px ' + handFont)]).catch(function () {}) : 0; })
+      .then(function () {
+        var c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
+        var ctx = c.getContext('2d'); ctx.scale(k, k);
+        // the snowy street at night
+        ctx.fillStyle = '#141A30'; ctx.fillRect(0, 0, W, H);
+        drawCover(ctx, imgs.bg, 0, 0, W, H);
+        var g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, 'rgba(14,20,44,.55)'); g.addColorStop(.4, 'rgba(14,20,44,.4)'); g.addColorStop(1, 'rgba(14,20,44,.7)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#F5DDA6'; ctx.shadowColor = 'rgba(242,201,122,.5)'; ctx.shadowBlur = 14;
+        ctx.font = 'italic 600 ' + Math.round(bw * 0.085) + 'px ' + titleFont;
+        ctx.fillText('Merry Christmas, ' + (cal.to || 'you'), W / 2, head * 0.55);
+        ctx.shadowBlur = 0; ctx.fillStyle = '#F0E2C8';
+        ctx.font = Math.round(bw * 0.045) + 'px ' + handFont;
+        ctx.fillText('with love, from ' + (cal.from || 'someone'), W / 2, head * 0.82);
+        var ox = pad, oy = head, col = STRIP_COLORS[d.color];
+        [].slice.call(boardEl.querySelectorAll('.xmas-strip')).forEach(function (s, ci) {
+          var sw = s.offsetWidth, sh = s.offsetHeight, cx = ox + s.offsetLeft + sw / 2, cy = oy + s.offsetTop + sh / 2 + STRIP_TILT[ci][1];
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(STRIP_TILT[ci][0] * Math.PI / 180);
+          ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+          ctx.fillStyle = col[0]; ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
+          ctx.shadowColor = 'transparent';
+          [].slice.call(s.querySelectorAll('.xmas-frame')).forEach(function (f, ri) {
+            var n = ci * 4 + ri + 1, fx = -sw / 2 + f.offsetLeft, fy = -sh / 2 + f.offsetTop, fw = f.offsetWidth, fh = f.offsetHeight, isPhoto = frameSrc(cal, d, n).photo;
+            ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
+            var rg = ctx.createRadialGradient(fx + fw / 2, fy + fh / 2, 0, fx + fw / 2, fy + fh / 2, fw * 0.6);
+            rg.addColorStop(0, '#FFF2D0'); rg.addColorStop(1, '#F2CE8E'); ctx.fillStyle = rg; ctx.fillRect(fx, fy, fw, fh);
+            drawCover(ctx, imgs['f' + n], fx, fy, fw, fh, !isPhoto, fw * 0.08);
+            ctx.restore();
+            ctx.font = '700 ' + Math.round(fw * 0.08) + 'px ' + handFont; ctx.textAlign = 'right'; ctx.fillStyle = '#8E2B22';
+            ctx.fillText(String(n), fx + fw - 4, fy + fh - 3);
+          });
+          ctx.restore();
+        });
+        var cap = boardEl.querySelector('.xmas-caption');
+        if (d.caption && cap) {
+          ctx.textAlign = 'center'; ctx.fillStyle = '#F5DDA6';
+          ctx.font = Math.round(bw * 0.06) + 'px ' + handFont;
+          ctx.fillText(d.caption, W / 2, oy + cap.offsetTop + cap.offsetHeight * 0.72, bw);
+        }
+        var size = bw * 0.17;
+        d.stickers.forEach(function (st) {
+          var img = imgs['s' + st.s]; if (!img) return;
+          ctx.save(); ctx.translate(ox + st.x * bw, oy + st.y * bh); ctx.rotate(st.r * Math.PI / 180);
+          ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+          var s = size / Math.max(img.naturalWidth, img.naturalHeight);
+          ctx.drawImage(img, -img.naturalWidth * s / 2, -img.naturalHeight * s / 2, img.naturalWidth * s, img.naturalHeight * s);
+          ctx.restore();
+        });
+        return c;
+      });
+  }
+  function saveStripImage(cal, d, boardEl) {
+    return stripImage(cal, d, boardEl).then(function (c) {
+      return new Promise(function (resolve) { c.toBlob(resolve, 'image/png'); });
+    }).then(function (blob) {
+      var name = 'christmas-strip-' + (cal.to || 'you').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png';
+      var file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+      // On phones the share sheet is the way to put it in Photos.
+      if (file && navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+        return navigator.share({ files: [file], title: 'Our Christmas strip' }).catch(function () {});
+      }
+      var a = h('a', { href: URL.createObjectURL(blob), download: name });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    });
+  }
+  function printStripImage(cal, d, boardEl) {
+    return stripImage(cal, d, boardEl).then(function (c) {
+      var holder = document.getElementById('print');
+      holder.innerHTML = '';
+      var img = h('img', { class: 'print-img', alt: '' });
+      holder.appendChild(img);
+      return new Promise(function (r) { img.onload = r; img.src = c.toDataURL('image/png'); });
+    }).then(function () { window.print(); });
+  }
+
+  // mode 'live': she can make it hers and it is saved; otherwise she (or the creator) only looks.
+  function finaleView(cal, mode, onBack) {
+    var to = cal.to || 'you', from = cal.from || 'someone', live = mode === 'live';
+    var d = stripDesign(cal), tokenKey = 'adv-strip-' + cal.id, saveT, editing = false;
+    var statusEl = h('p', { class: 'xmas-status', role: 'status' });
+    var fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true }), pickFor = 0;
+    var board = stripBoard(cal, d, { develop: true, onChange: changed, onPick: function (n) { pickFor = n; fileIn.value = ''; fileIn.click(); } });
+    function say(t) { statusEl.textContent = t; }
+    function changed() {
+      if (!live) return;
+      say('Saving…'); clearTimeout(saveT); saveT = setTimeout(save, 700);
+    }
+    function save() {
+      var body = { frames: d.frames, color: d.color, caption: d.caption, stickers: d.stickers, token: store.get(tokenKey, '') || undefined };
+      api('PUT', '/api/calendars/' + cal.id + '/strip', body).then(function (r) {
+        store.set(tokenKey, r.token); cal.strip = r.strip;
+        say('Saved ✦ ' + from + ' can see it too');
+      }, function (e) {
+        say(e.status === 403 && /device/.test(e.message) ? 'This strip was made on another device, so changes here can’t be kept.' : 'Couldn’t save just now. Check your connection, then try again.');
+      });
+    }
+    fileIn.addEventListener('change', function () {
+      var f = fileIn.files && fileIn.files[0], n = pickFor;
+      if (!f || !n) return;
+      board.setBusy(n, true); say('Developing your photo…');
+      compress(f).then(function (blob) { return api('POST', '/api/calendars/' + cal.id + '/strip/photos', null, null, blob); })
+        .then(function (r) { d.frames[n] = r.url; board.setBusy(n, false); changed(); },
+          function (e) { board.setBusy(n, false); say(e.status === 429 ? 'That’s a lot of photos! Keep the ones you have.' : 'That photo didn’t work. Try a different one.'); });
+    });
+    // Her twelve stickers, to stick anywhere on the strip.
+    var mine = []; cal.nights.forEach(function (x) { if (x.sticker && mine.indexOf(x.sticker) < 0) mine.push(x.sticker); });
+    var swatches = h('div', { class: 'xmas-swatches', role: 'radiogroup', 'aria-label': 'Strip colour' }, Object.keys(STRIP_COLORS).map(function (k) {
+      var b = h('button', { type: 'button', class: 'xmas-swatch', role: 'radio', 'aria-checked': String(d.color === k), 'aria-label': STRIP_COLORS[k][2], style: 'background:' + STRIP_COLORS[k][0],
+        onclick: function () { d.color = k; [].forEach.call(swatches.children, function (s) { s.setAttribute('aria-checked', String(s === b)); }); board.redraw(); changed(); } });
+      return b;
     }));
+    var tools = h('div', { class: 'xmas-tools', hidden: true },
+      h('div', { class: 'xmas-tool' }, h('span', { class: 'xmas-tool-label', text: 'Strip' }), swatches),
+      h('div', { class: 'xmas-tool' }, h('span', { class: 'xmas-tool-label', text: 'Stickers' }),
+        h('div', { class: 'xmas-tray' }, mine.map(function (s) {
+          return h('button', { type: 'button', class: 'xmas-tray-btn', 'aria-label': 'Add the ' + (STICKERS[s] || s).toLowerCase() + ' sticker', onclick: function () { if (!board.addSticker(s)) say('That’s plenty of stickers ✦'); } },
+            h('img', { src: stickerSrc(s), alt: '' }));
+        }))),
+      h('p', { class: 'xmas-hint', text: 'Tap a frame to put in your own photo · drag stickers to move them, tap one to take it off' }));
+    var editBtn = live ? h('button', { type: 'button', class: 'xmas-edit', onclick: function () {
+      editing = !editing; board.setEditing(editing); tools.hidden = !editing;
+      editBtn.textContent = editing ? 'Done ✓' : '✎ Make it yours';
+      if (!editing && saveT) { clearTimeout(saveT); save(); }
+    }, text: '✎ Make it yours' }) : null;
+    var busy = false;
+    function exportWith(fn) { return function () { if (busy) return; busy = true; say('Developing…'); fn(cal, d, board.el).then(function () { say(''); }, function () { say('Couldn’t make the picture. Try again?'); }).then(function () { busy = false; }); }; }
     return h('div', { class: 'dialog xmas-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Merry Christmas' },
       h('div', { class: 'xmas-scene', 'aria-hidden': 'true' }), snowfall(0.35, 2.8, 'xmas-snow'), h('div', { class: 'xmas-glow', 'aria-hidden': 'true' }),
       h('button', { type: 'button', class: 'dialog-close', 'aria-label': 'Close and go back to the booth', html: ICON.close, onclick: onBack }),
@@ -553,12 +783,18 @@
         h('div', { class: 'xmas-kicker', text: 'twelve nights · twelve frames' }),
         h('h2', { class: 'xmas-title', text: 'Merry Christmas, ' + to }),
         h('div', { class: 'xmas-from', text: 'with love, from ' + from }),
-        strips,
-        h('p', { class: 'xmas-note', text: 'Every window is open. Here they are together, developed into one photo strip to keep.' }),
+        board.el,
+        editBtn, tools, fileIn,
+        h('p', { class: 'xmas-note', text: live ? 'Every window is open. Make the strip yours: your own photos, a few words, your stickers. ' + from + ' will see it too.'
+          : 'Every window is open. Here they are together, developed into one photo strip to keep.' }),
+        statusEl,
         h('div', { class: 'xmas-btns' },
-          h('button', { type: 'button', class: 'admit xmas-print', onclick: onPrint, 'data-autofocus': true },
-            h('span', { class: 'admit-main' }, h('span', { class: 'admit-top', text: 'keep it' }), h('span', { class: 'admit-label', text: 'Print the strip' }))),
-          h('button', { type: 'button', class: 'xmas-back', text: 'Back to the booth', onclick: onBack }))));
+          h('button', { type: 'button', class: 'admit xmas-print', onclick: exportWith(saveStripImage), 'data-autofocus': true },
+            h('span', { class: 'admit-main' }, h('span', { class: 'admit-top', text: 'keep it' }), h('span', { class: 'admit-label', text: 'Save as a picture' }))),
+          h('div', { class: 'xmas-links' },
+            h('button', { type: 'button', class: 'xmas-back', text: 'Print it', onclick: exportWith(printStripImage) }),
+            h('span', { 'aria-hidden': 'true', text: '·' }),
+            h('button', { type: 'button', class: 'xmas-back', text: 'Back to the booth', onclick: onBack })))));
   }
 
   // ---------- 4 · Envelope ----------
@@ -1105,6 +1341,19 @@
         }
       }
       past.reverse();
+      // The Christmas strip she made from the twelve nights.
+      function stripSection() {
+        if (!cal.strip) return unlocked >= NIGHTS ? h('p', { class: 'strip-wait', text: 'When ' + name + ' makes the Christmas strip hers, it shows up here ✦' }) : null;
+        var d = stripDesign(cal), board = stripBoard(cal, d, { light: true, onChange: function () {} }), busy = false;
+        var btn = h('button', { type: 'button', class: 'btn-line', text: 'Save as a picture', onclick: function () {
+          if (busy) return; busy = true; btn.textContent = 'Developing…';
+          saveStripImage(cal, d, board.el).catch(function () { toast('Couldn’t make the picture. Try again?'); }).then(function () { busy = false; btn.textContent = 'Save as a picture'; });
+        } });
+        return h('section', { class: 'replies-strip' },
+          h('div', { class: 'to-come', text: (cal.to ? cal.to + '’s Christmas strip' : 'Her Christmas strip').toUpperCase() }),
+          h('div', { class: 'replies-strip-stage' }, board.el),
+          h('div', { class: 'replies-strip-foot' }, h('span', { text: 'made ' + replyTime(cal.strip.savedAt, cal.tz) }), btn));
+      }
       var nextLine = unlocked === 0 ? 'night 1 opens ' + shortDate(nightDate(cal, 1))
         : unlocked < NIGHTS ? (cal.opened[unlocked] ? 'night ' + (unlocked + 1) + ' opens tomorrow' : 'night ' + unlocked + ' opens tonight') : 'every night is open';
       mount(h('div', { class: 'page replies' },
@@ -1115,6 +1364,7 @@
           h('div', { class: 'replies-text' }, (replied === 1 ? 'reply' : 'replies') + ' so far', h('br'), h('span', { text: openedCount + ' of 12 nights opened · ' + nextLine }))),
         past.length ? h('ol', { class: 'replies-list' }, past) : null,
         future.length ? [h('div', { class: 'to-come', text: 'STILL TO COME' }), h('div', { class: 'future-grid' }, future)] : null,
+        stripSection(),
         h('div', { class: 'replies-btns' },
           h('a', { class: 'btn-line', href: '#/edit/' + id + '/' + key, text: 'Edit future nights' }),
           h('a', { class: 'btn-red', href: '#/preview/' + id + '/' + key, text: 'View her calendar' }))), 'page-view', cal.paper);

@@ -160,3 +160,24 @@ test('the paper colour is kept, and unknown colours fall back to cream', async (
   await call('PUT', base, { to: 'Maya', from: 'Hazel', start: '2026-12-13', tz: 'Asia/Seoul', paper: 'neon', nights }, { key });
   assert.equal((await call('GET', base)).body.paper, 'cream');
 });
+
+test('her Christmas strip: only after night 12, claimed by the first save, cleaned', async () => {
+  const { call, id, base, key } = await setup();
+  const xmas = { now: T('2026-12-25T00:00:00Z') };
+  assert.equal((await call('PUT', base + '/strip', { color: 'red' })).status, 403);
+  const photo = '/photos/' + id + '-abcdEFGH.jpg';
+  let r = await call('PUT', base + '/strip', {
+    color: 'red', caption: 'Seoul\nDec 2026', frames: { 3: photo, 4: '/photos/OtherCal12-abcdEFGH.jpg', 13: photo },
+    stickers: [{ s: 'deer', x: 0.5, y: 2, r: 90 }, { s: 'nope', x: 0, y: 0 }],
+  }, xmas);
+  assert.equal(r.status, 200);
+  const token = r.body.token;
+  assert.deepEqual(r.body.strip.frames, { 3: photo });
+  assert.equal(r.body.strip.caption, 'Seoul Dec 2026');
+  assert.deepEqual(r.body.strip.stickers, [{ s: 'deer', x: 0.5, y: 1, r: 45 }]);
+  assert.equal((await call('PUT', base + '/strip', { color: 'pine' }, xmas)).status, 403);
+  assert.equal((await call('PUT', base + '/strip', { color: 'pine', token }, xmas)).status, 200);
+  r = await call('GET', base, null, { key, ...xmas });
+  assert.equal(r.body.strip.color, 'pine');
+  assert.equal(r.body.strip.token, undefined);
+});
