@@ -983,17 +983,24 @@
       var dot = h('span', { class: 'step-dot', html: d[0] === 4 ? ICON.bubble : null, text: d[0] === 4 ? null : done ? '✓' : String(d[0]), 'aria-hidden': 'true' });
       nav.appendChild(ids ? h('a', Object.assign({ href: '#/' + d[2] + '/' + ids.id + '/' + ids.key }, attrs), dot, d[1]) : h('span', attrs, dot, d[1]));
     });
-    return nav;
+    var all = store.get('adv-mine', []);
+    if (!all.length) return nav;
+    return [h('a', { class: 'mine-link', href: '#/mine', text: all.length > 1 ? '← My calendars (' + all.length + ')' : '← My calendars' }), nav];
   }
   var CAT = '/stickers/cat.webp';
   function remember(id, key, to) {
     var mine = store.get('adv-mine', []).filter(function (m) { return m.id !== id; });
     mine.unshift({ id: id, key: key, to: to || '' });
-    store.set('adv-mine', mine.slice(0, 20));
+    store.set('adv-mine', mine.slice(0, 50));
   }
+  function forget(id) { store.set('adv-mine', store.get('adv-mine', []).filter(function (m) { return m.id !== id; })); }
   function loadOwned(id, key, then) {
     api('GET', '/api/calendars/' + id, null, key).then(function (cal) {
       if (!cal.nights || cal.nights.some(function (x) { return x.locked; })) throw Object.assign(new Error('key'), { status: 403 });
+      if (!store.get('adv-mine', []).some(function (m) { return m.id === id && m.to === (cal.to || ''); })) {
+        var keep = store.get('adv-mine', []), at = keep.findIndex(function (m) { return m.id === id; });
+        if (at >= 0) { keep[at].to = cal.to || ''; keep[at].key = key; store.set('adv-mine', keep); } else remember(id, key, cal.to);
+      }
       then(cal);
     }).catch(function (e) {
       errorScreen('oh no', e.status === 404 ? 'This calendar does not exist anymore.' : e.status === 403 ? 'This private link is not valid. Check that it was copied in full.' : 'Could not load the calendar. Check your connection and try again.',
@@ -1390,6 +1397,78 @@
     });
   }
 
+  // ---------- My calendars: every calendar made (or opened with its private link) on this device ----------
+  function viewMine() {
+    var list = h('div', { class: 'mine-list' }), addErr = h('div', { class: 'form-err', role: 'alert' });
+    var paste = h('input', { id: 'f-paste', class: 'field', placeholder: 'Paste a private link (…/#/edit/…)', autocomplete: 'off' });
+    function statusLine(cal) {
+      if (cal.shareOff) return 'Share link is off';
+      if (!cal.start) return 'Not set up yet';
+      var replies = Object.keys(cal.replies || {}).length, opened = Object.keys(cal.opened || {}).length;
+      var tail = ' · ' + opened + ' opened · ' + replies + (replies === 1 ? ' reply' : ' replies');
+      if (cal.unlocked === 0) return 'Night 1 opens ' + shortDate(parseDay(cal.start));
+      if (cal.unlocked < NIGHTS) return 'Night ' + cal.unlocked + ' of 12' + tail;
+      return 'All 12 nights open' + tail + (cal.strip ? ' · strip made ✦' : '');
+    }
+    function card(m) {
+      var el = h('article', { class: 'mine-card loading' }, h('div', { class: 'mine-to', text: m.to ? 'For ' + m.to : 'A calendar' }), h('div', { class: 'mine-status', text: 'Loading…' }));
+      api('GET', '/api/calendars/' + m.id, null, m.key).then(function (cal) {
+        if (!cal.nights || cal.nights.some(function (x) { return x.locked; })) throw Object.assign(new Error('key'), { status: 403 });
+        var replies = Object.keys(cal.replies || {}).length, link = location.origin + location.pathname + '#/c/' + m.id;
+        if (cal.to !== m.to) remember(m.id, m.key, cal.to);
+        el.className = 'mine-card';
+        el.innerHTML = '';
+        add(el, [
+          h('div', { class: 'mine-top' },
+            h('div', null,
+              h('div', { class: 'mine-to', text: 'For ' + (cal.to || 'someone') }),
+              h('div', { class: 'mine-from', text: 'from ' + (cal.from || 'you') + (cal.start ? ' · ' + shortDate(parseDay(cal.start)) + ' – ' + shortDate(nightDate(cal, NIGHTS)) : '') })),
+            h('img', { class: 'mine-stamp', src: stickerSrc(cal.nights[0].sticker), alt: '' })),
+          h('div', { class: 'mine-status', text: statusLine(cal) }),
+          h('div', { class: 'mine-btns' },
+            h('a', { class: 'btn-line mine-btn', href: '#/edit/' + m.id + '/' + m.key, text: 'Edit' }),
+            h('a', { class: 'btn-line mine-btn', href: '#/replies/' + m.id + '/' + m.key, text: replies ? 'Replies (' + replies + ')' : 'Replies' }),
+            h('button', { type: 'button', class: 'btn-line mine-btn', text: 'Copy link', onclick: function () { copy(link, 'Link for ' + (cal.to || 'them') + ' copied.'); } }))]);
+      }).catch(function (e) {
+        el.className = 'mine-card gone';
+        el.innerHTML = '';
+        add(el, [h('div', { class: 'mine-to', text: m.to ? 'For ' + m.to : 'A calendar' }),
+          h('div', { class: 'mine-status', text: e.status === 404 ? 'This calendar doesn’t exist anymore.' : e.status === 403 ? 'This private link doesn’t work anymore.' : 'Couldn’t load it. Check your connection.' }),
+          e.status === 404 || e.status === 403 ? h('button', { type: 'button', class: 'paper-link', text: 'Take it off this list', onclick: function () { forget(m.id); draw(); } }) : null]);
+      });
+      return el;
+    }
+    function draw() {
+      var mine = store.get('adv-mine', []);
+      list.innerHTML = '';
+      if (!mine.length) add(list, h('div', { class: 'mine-empty' }, h('img', { class: 'cat', src: CAT, alt: '' }), h('p', { text: 'No calendars on this device yet. Make one, or paste a private link below if you made it somewhere else.' })));
+      mine.forEach(function (m) { list.appendChild(card(m)); });
+    }
+    function addFromLink() {
+      var m = paste.value.match(/#\/(?:edit|setup|share|replies|preview)\/([A-Za-z0-9]{10})\/([A-Za-z0-9]{24})/);
+      if (!m) { addErr.textContent = 'That isn’t a private link. It looks like …/#/edit/ followed by two codes.'; return; }
+      addErr.textContent = 'Checking…';
+      api('GET', '/api/calendars/' + m[1], null, m[2]).then(function (cal) {
+        if (!cal.nights || cal.nights.some(function (x) { return x.locked; })) throw new Error('key');
+        remember(m[1], m[2], cal.to); paste.value = ''; addErr.textContent = ''; draw(); toast('Added ' + (cal.to ? 'the calendar for ' + cal.to : 'it') + '.');
+      }).catch(function () { addErr.textContent = 'That link didn’t open a calendar. Check it was copied in full.'; });
+    }
+    paste.addEventListener('keydown', function (e) { if (e.key === 'Enter') addFromLink(); });
+    draw();
+    mount(h('div', { class: 'page mine' },
+      pageHead('My calendars', 'saved on this device'),
+      h('div', { class: 'mine-body' },
+        h('a', { class: 'btn-red mine-new', href: '#/new', text: '+ Make a new calendar' }),
+        list,
+        h('details', { class: 'how mine-add' },
+          h('summary', null, h('span', { class: 'how-link', text: 'Made one on another phone or laptop?' })),
+          h('div', { class: 'how-body' },
+            h('label', { for: 'f-paste', class: 'field-label tight', text: 'Paste its private link to add it here' }),
+            h('div', { class: 'mine-paste' }, paste, h('button', { type: 'button', class: 'btn-line', text: 'Add', onclick: addFromLink })),
+            addErr)),
+        h('p', { class: 'mine-note', text: 'This list lives in this browser only. Keep each private link somewhere safe too.' }))), 'page-view', 'cream');
+  }
+
   // ---------- recipient flow ----------
   function recipient(id) {
     api('GET', '/api/calendars/' + id).then(function (cal) {
@@ -1442,6 +1521,7 @@
     if (p[0] === 'c' && p[1]) return recipient(p[1]);
     if (p[0] === 'preview' && p[1] && p[2]) return previewCalendar(p[1], p[2]);
     if (p[0] === 'new') return viewSetup();
+    if (p[0] === 'mine') return viewMine();
     if (p[0] === 'setup' && p[1] && p[2]) return viewSetup(p[1], p[2]);
     if (p[0] === 'edit' && p[1] && p[2]) return viewEditor(p[1], p[2]);
     if (p[0] === 'share' && p[1] && p[2]) return viewShare(p[1], p[2]);

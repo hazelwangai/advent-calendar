@@ -374,6 +374,28 @@ body.page-view :focus-visible { outline-color: #2A2420; }
 .page-sub { margin-top: 4px; font-size: 15px; color: var(--soft); }
 .page-lead { margin: 18px 20px; font: 400 19px/1.45 var(--f-serif); text-align: center; color: var(--ink); }
 .page-actions { padding: 0 20px; display: flex; justify-content: center; }
+/* My calendars */
+.mine-link { align-self: center; margin: 6px 0 0; font: 800 13.5px var(--f-ui); text-decoration: none; color: var(--soft) !important; }
+.mine-link:hover { color: var(--ink) !important; }
+.mine-body { display: flex; flex-direction: column; gap: 14px; padding: 8px 20px 32px; }
+.mine-new { align-self: stretch; }
+.mine-list { display: flex; flex-direction: column; gap: 12px; }
+.mine-card { padding: 16px; border: 1px solid var(--rule); border-radius: 18px; background: var(--card); box-shadow: 0 2px 10px rgba(42,36,32,.06); }
+.mine-card.loading { opacity: .6; }
+.mine-card.gone { background: transparent; border-style: dashed; }
+.mine-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.mine-to { font: 700 24px/1.15 var(--f-hand); color: var(--ink); }
+.mine-from { margin-top: 2px; font: 600 13px var(--f-ui); color: var(--soft); }
+.mine-stamp { flex: none; width: 46px; height: 46px; object-fit: contain; transform: rotate(6deg); }
+.mine-status { margin: 10px 0 12px; font: 700 14px var(--f-ui); color: var(--red); }
+.mine-card.gone .mine-status { color: var(--soft); margin-bottom: 6px; }
+.mine-btns { display: grid; grid-template-columns: 0.8fr 1.15fr 1.15fr; gap: 8px; }
+.mine-btn { min-height: 40px; padding: 0 6px; font-size: 14px; white-space: nowrap; }
+.mine-empty { text-align: center; color: var(--soft); font: 600 15px/1.5 var(--f-ui); }
+.mine-empty .cat { position: static; display: block; width: 96px; margin: 6px auto 0; transform: none; }
+.mine-paste { display: flex; gap: 8px; margin-top: 6px; }
+.mine-paste .field { flex: 1; min-width: 0; }
+.mine-note { margin: 4px 0 0; text-align: center; font: 600 12.5px var(--f-ui); color: var(--soft); }
 .steps { display: flex; align-items: center; justify-content: center; gap: 11px; margin: 10px 8px 6px; }
 .step { display: inline-flex; align-items: center; min-height: 40px; padding: 0 1px; white-space: nowrap; text-decoration: none; color: var(--soft) !important; font: 400 16.5px var(--f-hand); border-bottom: 2px solid transparent; }
 .step.current { color: var(--ink) !important; font-weight: 700; border-bottom-color: var(--red); }
