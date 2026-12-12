@@ -488,17 +488,11 @@
     if (ctx && ctx.finale && openedCount() === NIGHTS) showFinale();
   }
 
-  // ---------- behind the envelope and the letter: a string of fairy lights in a dark, cosy room ----------
-  var BOKEH = ['255,200,112', '255,170,96', '232,96,78', '120,176,128', '255,226,170'];
+  // ---------- behind the envelope and the letter: the snowy street at night under a string of fairy lights ----------
   function cozyNight() {
     var w = Math.max(320, window.innerWidth), out = h('div', { class: 'cozy', 'aria-hidden': 'true' });
-    // Out-of-focus lights drifting in the dark
-    for (var i = 0; i < 22; i++) {
-      var size = 50 + Math.random() * 150, c = BOKEH[i % BOKEH.length];
-      out.appendChild(h('span', { class: 'bokeh', style: 'left:' + (Math.random() * 100) + '%;top:' + (18 + Math.random() * 82) + '%;width:' + size + 'px;height:' + size + 'px;' +
-        'background:radial-gradient(circle, rgba(' + c + ',.55) 0%, rgba(' + c + ',.28) 38%, rgba(' + c + ',0) 70%);' +
-        'animation-duration:' + (14 + Math.random() * 14).toFixed(1) + 's,' + (3 + Math.random() * 4).toFixed(1) + 's;animation-delay:-' + (Math.random() * 20).toFixed(1) + 's,-' + (Math.random() * 6).toFixed(1) + 's' }));
-    }
+    // The snowy Seoul street at night, softly out of focus behind the card
+    out.appendChild(h('div', { class: 'cozy-street' }));
     // A sagging string of bulbs across the top
     var swoop = Math.max(180, Math.min(300, w / 5)), n = Math.ceil(w / swoop), d = 'M0 10', bulbs = '';
     for (var k = 0; k < n; k++) {

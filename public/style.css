@@ -162,7 +162,9 @@ button:disabled { cursor: default; }
 @keyframes bulb { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
 .cozy { position: fixed; inset: 0; overflow: hidden; pointer-events: none;
   background: radial-gradient(ellipse 80% 60% at 50% 42%, #4A2C24 0%, #2B1E2A 46%, #121A31 100%); }
-.cozy::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 50%, transparent 50%, rgba(8,10,22,.55)); }
+.cozy::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 50% 50%, rgba(10,14,32,.35), transparent 75%), linear-gradient(180deg, rgba(10,14,32,.5), rgba(10,14,32,.1) 30%, rgba(10,14,32,.15) 70%, rgba(10,14,32,.5)); }
+.cozy-street { position: absolute; inset: -16px; background: url(/art/street.webp) 50% 60% / cover no-repeat; filter: blur(2px) brightness(.8) saturate(1.05); }
+@media (max-aspect-ratio: 1/1) { .cozy-street { background-position: 86% 60%; } }
 .bokeh { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); mix-blend-mode: screen; animation: bokeh-drift ease-in-out infinite alternate, bokeh-glow ease-in-out infinite; }
 .lights { position: absolute; z-index: 1; left: 0; right: 0; top: 0; filter: drop-shadow(0 0 6px rgba(255,200,120,.35)); }
 .lights svg { display: block; }
