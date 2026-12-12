@@ -3,3 +3,6 @@ data/
 .DS_Store
 node_modules/
 art-candidates/
+# private edit links and their backups never go in git
+calendars.txt
+backups/

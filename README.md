@@ -53,3 +53,12 @@ Opened nights and replies use the Redis key `state:<id>`, separate from the cale
 
 Photos are always served from your own domain (`/photos/...`), so visitors never
 need to reach the Blob or Redis hosts directly.
+
+## Checking and backing up the live calendars
+
+Put one private edit link per line in `calendars.txt` (git-ignored, stays on this machine), then:
+
+- `node scripts/calendars.mjs check`: for every calendar, confirms the nights unlock at midnight in the receiver's time zone, every night has a note, photos load, song nights have a song, and the share link is on.
+- `node scripts/calendars.mjs backup`: saves every calendar (all 12 nights, replies, the Christmas strip) and its photos to `backups/<time>/`.
+
+Both only read. `--base http://localhost:8799` points them at a local server.

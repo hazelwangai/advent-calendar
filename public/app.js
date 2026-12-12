@@ -636,16 +636,16 @@
   function stripImage(cal, d, boardEl) {
     var bw = boardEl.offsetWidth, bh = boardEl.offsetHeight;
     // wide side margins, so the lit shop (left) and N Seoul Tower (right) show beside the strips
-    var pad = Math.round(bw * 0.22), head = Math.round(bw * 0.27), foot = Math.round(bw * 0.07);
+    var pad = Math.round(bw * 0.22), head = Math.round(bw * 0.27), foot = Math.round(bw * 0.13);
     var W = bw + 2 * pad, H = head + bh + foot, k = Math.min(3, 2000 / W);
     var root = getComputedStyle(document.documentElement);
-    var titleFont = root.getPropertyValue('--f-title').trim() || 'serif', handFont = root.getPropertyValue('--f-hand').trim() || 'cursive';
+    var titleFont = root.getPropertyValue('--f-title').trim() || 'serif', handFont = root.getPropertyValue('--f-hand').trim() || 'cursive', uiFont = root.getPropertyValue('--f-ui').trim() || 'sans-serif';
     var srcs = { bg: '/art/street.webp' };
     for (var n = 1; n <= NIGHTS; n++) srcs['f' + n] = frameSrc(cal, d, n).src;
     d.stickers.forEach(function (st) { srcs['s' + st.s] = stickerSrc(st.s); });
     var keys = Object.keys(srcs), imgs = {};
     return Promise.all(keys.map(function (key) { return loadImg(srcs[key]).then(function (i) { imgs[key] = i; }); }))
-      .then(function () { return document.fonts ? Promise.all([document.fonts.load('italic 600 40px ' + titleFont), document.fonts.load('400 40px ' + handFont), document.fonts.load('700 40px ' + handFont)]).catch(function () {}) : 0; })
+      .then(function () { return document.fonts ? Promise.all([document.fonts.load('italic 600 40px ' + titleFont), document.fonts.load('400 40px ' + handFont), document.fonts.load('700 40px ' + handFont), document.fonts.load('700 40px ' + uiFont)]).catch(function () {}) : 0; })
       .then(function () {
         var c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
         var ctx = c.getContext('2d'); ctx.scale(k, k);
@@ -710,6 +710,12 @@
           ctx.drawImage(img, -img.naturalWidth * s / 2, -img.naturalHeight * s / 2, img.naturalWidth * s, img.naturalHeight * s);
           ctx.restore();
         });
+        // a quiet mark at the foot, so a friend who sees the picture knows where to make one
+        ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 0;
+        ctx.fillStyle = 'rgba(245,221,166,.92)'; ctx.font = 'italic 600 ' + Math.round(bw * 0.04) + 'px ' + titleFont;
+        ctx.fillText('✦ The Season of Wonder ✦', W / 2, H - foot * 0.5);
+        ctx.fillStyle = 'rgba(240,226,200,.7)'; ctx.font = '700 ' + Math.round(bw * 0.026) + 'px ' + uiFont;
+        ctx.fillText('make one for someone · ' + location.host, W / 2, H - foot * 0.2);
         return c;
       });
   }
