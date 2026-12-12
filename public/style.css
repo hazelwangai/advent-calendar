@@ -108,6 +108,10 @@ button:disabled { cursor: default; }
 /* ---------- 3 · Inside the booth ---------- */
 @keyframes ready { 0%, 100% { box-shadow: 0 0 0 2px #FFE4A1, 0 0 10px 3px rgba(255,214,130,.7); } 50% { box-shadow: 0 0 0 2px #FFE4A1, 0 0 18px 7px rgba(255,214,130,1); } }
 .inside { background: #E9D2A8; color: #4A2C17; }
+/* phones: the booth is wider than the screen, so its walls fall into warm shadow instead of stopping at a hard cut */
+.inside .date-chip { z-index: 8; }
+.inside::after { content: ''; position: absolute; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(90deg, rgba(58,32,12,.55), rgba(58,32,12,.18) 7%, transparent 15%, transparent 85%, rgba(58,32,12,.18) 93%, rgba(58,32,12,.55)); }
+@container screen (min-aspect-ratio: 2/3) { .inside::after { display: none; } }
 .cal-head { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .cal-title { margin: 0; font: 600 calc(25.3 * var(--u)) / 1.15 var(--f-serif); color: #8E2B22; }
 .cal-from { margin-top: calc(2 * var(--u)); font: 400 calc(19.6 * var(--u)) / 1 var(--f-hand); color: #2F5A3A; }

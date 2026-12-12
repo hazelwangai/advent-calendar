@@ -616,11 +616,15 @@
       redraw: draw,
       addSticker: function (s) {
         if (d.stickers.length >= 24) return false;
-        d.stickers.push({ s: s, x: clamp01(0.5 + (Math.random() - 0.5) * 0.4), y: clamp01(0.42 + (Math.random() - 0.5) * 0.4), r: Math.round((Math.random() - 0.5) * 28) });
+        // New stickers go to the strips' corners and margins first, so they don't cover the photos.
+        var spot = STICKER_SPOTS.filter(function (p) { return d.stickers.every(function (o) { return Math.abs(o.x - p[0]) + Math.abs(o.y - p[1]) > 0.14; }); })[0]
+          || [0.1 + Math.random() * 0.8, 0.05 + Math.random() * 0.8];
+        d.stickers.push({ s: s, x: spot[0], y: spot[1], r: Math.round((Math.random() - 0.5) * 28) });
         sel = d.stickers.length - 1; drawStickers(); focusSticker(sel); opts.onChange(); return true;
       }
     };
   }
+  var STICKER_SPOTS = [[0.9, 0.05], [0.1, 0.86], [0.5, 0.03], [0.88, 0.86], [0.08, 0.06], [0.5, 0.87], [0.33, 0.45], [0.67, 0.3], [0.03, 0.45], [0.97, 0.55], [0.33, 0.8], [0.67, 0.65]];
   function clamp01(v) { return Math.min(1, Math.max(0, v)); }
 
   // ---------- the strip as a picture (Save as image, and Print) ----------
@@ -637,7 +641,8 @@
   // Redraws the board from its layout (offsets ignore the strips' tilt, so the tilt is applied here).
   function stripImage(cal, d, boardEl) {
     var bw = boardEl.offsetWidth, bh = boardEl.offsetHeight;
-    var pad = Math.round(bw * 0.09), head = Math.round(bw * 0.27), foot = Math.round(bw * 0.07);
+    // wide side margins, so the lit shop (left) and N Seoul Tower (right) show beside the strips
+    var pad = Math.round(bw * 0.22), head = Math.round(bw * 0.27), foot = Math.round(bw * 0.07);
     var W = bw + 2 * pad, H = head + bh + foot, k = Math.min(3, 2000 / W);
     var root = getComputedStyle(document.documentElement);
     var titleFont = root.getPropertyValue('--f-title').trim() || 'serif', handFont = root.getPropertyValue('--f-hand').trim() || 'cursive';
@@ -651,10 +656,24 @@
         var c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
         var ctx = c.getContext('2d'); ctx.scale(k, k);
         // the snowy street at night
-        ctx.fillStyle = '#141A30'; ctx.fillRect(0, 0, W, H);
-        drawCover(ctx, imgs.bg, 0, 0, W, H);
+        // the street fills the width along the bottom; the sky above it continues in the sky's own colour
+        var sky = '#1B2142', bgH = 0;
+        if (imgs.bg) {
+          var t = document.createElement('canvas'); t.width = t.height = 1;
+          var tc = t.getContext('2d'); tc.drawImage(imgs.bg, 0, 0, imgs.bg.naturalWidth, imgs.bg.naturalHeight * 0.08, 0, 0, 1, 1);
+          try { var px = tc.getImageData(0, 0, 1, 1).data; sky = 'rgb(' + px[0] + ',' + px[1] + ',' + px[2] + ')'; } catch (e) { /* keep the default */ }
+          bgH = W * imgs.bg.naturalHeight / imgs.bg.naturalWidth;
+        }
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+        if (imgs.bg) {
+          var top = Math.max(0, H - bgH);
+          ctx.drawImage(imgs.bg, 0, top, W, bgH);
+          var blend = ctx.createLinearGradient(0, top, 0, top + bgH * 0.25);
+          blend.addColorStop(0, sky); blend.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = blend; ctx.fillRect(0, top, W, bgH * 0.25);
+        }
         var g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, 'rgba(14,20,44,.55)'); g.addColorStop(.4, 'rgba(14,20,44,.4)'); g.addColorStop(1, 'rgba(14,20,44,.7)');
+        g.addColorStop(0, 'rgba(14,20,44,.35)'); g.addColorStop(.5, 'rgba(14,20,44,.1)'); g.addColorStop(1, 'rgba(14,20,44,.35)');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
         ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = '#F5DDA6'; ctx.shadowColor = 'rgba(242,201,122,.5)'; ctx.shadowBlur = 14;
@@ -728,7 +747,7 @@
   // mode 'live': she can make it hers and it is saved; otherwise she (or the creator) only looks.
   function finaleView(cal, mode, onBack) {
     var to = cal.to || 'you', from = cal.from || 'someone', live = mode === 'live';
-    var d = stripDesign(cal), tokenKey = 'adv-strip-' + cal.id, saveT, editing = false;
+    var d = stripDesign(cal), saveT, editing = false;
     var statusEl = h('p', { class: 'xmas-status', role: 'status' });
     var fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true }), pickFor = 0;
     var board = stripBoard(cal, d, { develop: true, onChange: changed, onPick: function (n) { pickFor = n; fileIn.value = ''; fileIn.click(); } });
@@ -738,12 +757,12 @@
       say('Saving…'); clearTimeout(saveT); saveT = setTimeout(save, 700);
     }
     function save() {
-      var body = { frames: d.frames, color: d.color, caption: d.caption, stickers: d.stickers, token: store.get(tokenKey, '') || undefined };
+      var body = { frames: d.frames, color: d.color, caption: d.caption, stickers: d.stickers };
       api('PUT', '/api/calendars/' + cal.id + '/strip', body).then(function (r) {
-        store.set(tokenKey, r.token); cal.strip = r.strip;
+        cal.strip = r.strip;
         say('Saved ✦ ' + from + ' can see it too');
-      }, function (e) {
-        say(e.status === 403 && /device/.test(e.message) ? 'This strip was made on another device, so changes here can’t be kept.' : 'Couldn’t save just now. Check your connection, then try again.');
+      }, function () {
+        say('Couldn’t save just now. Check your connection, then try again.');
       });
     }
     fileIn.addEventListener('change', function () {
@@ -981,7 +1000,7 @@
         h('a', { class: 'btn-red', href: '#/', text: 'Go home' }));
     });
   }
-  function endText(start) { return 'Ends ' + shortDate(addDays(parseDay(start), NIGHTS - 1)) + ' · unlocks at midnight her time ·'; }
+  function endText(start) { return 'Ends ' + shortDate(addDays(parseDay(start), NIGHTS - 1)) + ' · unlocks at midnight their time ·'; }
 
   // ---------- 6 · Setup: who & when ----------
   function viewSetup(id, key) {
@@ -1012,7 +1031,7 @@
     function go() {
       var data = { to: to.value.trim(), from: from.value.trim(), start: start.value, tz: tz.value, paper: paper };
       if (!data.to) { err.textContent = 'Add who this calendar is for.'; to.focus(); return; }
-      if (!data.from) { err.textContent = 'Add your name so she knows who it is from.'; from.focus(); return; }
+      if (!data.from) { err.textContent = 'Add your name so they know who it’s from.'; from.focus(); return; }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) { err.textContent = 'Pick the date night 1 opens.'; start.focus(); return; }
       err.textContent = ''; next.disabled = true;
       var req;
@@ -1034,12 +1053,12 @@
         h('p', { class: 'setup-q', text: 'Who is this for, and when should night 1 open?' }),
         h('div', { class: 'setup-grid' },
           field('f-to', 'For', to), field('f-from', 'From', from),
-          field('f-start', 'Night 1 opens', start), field('f-tz', 'Her time zone', tz)),
+          field('f-start', 'Night 1 opens', start), field('f-tz', 'Their time zone', tz)),
         h('details', { class: 'how' },
           h('summary', null, endEl, h('span', { class: 'how-link', text: 'How it works' })),
-          h('div', { class: 'how-body', text: 'Each night unlocks at midnight her time. Missed nights stay open, and she can reply once to each night she opens.' })),
+          h('div', { class: 'how-body', text: 'Each night unlocks at midnight their time. Missed nights stay open, and they can reply once to each night they open.' })),
         h('div', { id: 'paper-label', class: 'field-label paper-label', text: 'Paper' }),
-        h('div', { class: 'paper-hint', text: 'The colour of the pages, the sticker shelf and her reply card.' }),
+        h('div', { class: 'paper-hint', text: 'The colour of the pages, the sticker shelf and their reply card.' }),
         swatches,
         err),
       h('div', { class: 'setup-foot' },
@@ -1106,7 +1125,7 @@
         });
       }
       function changed() { savedEl.className = 'saved'; savedEl.textContent = 'Editing…'; clearTimeout(saveTimer); saveTimer = setTimeout(function () { save().catch(function () {}); }, 700); }
-      var name = data.to || 'She';
+      var name = data.to || 'They';
       function written(i) { return !!data.nights[i].note.trim(); }
       function hasPhoto(i) { return data.nights[i].media !== 'song' && !!data.nights[i].photo; }
       function matches(i, f) { f = f || filter; return f === 'all' || (f === 'empty' && !written(i)) || (f === 'photo' && hasPhoto(i)) || (f === 'replies' && !!replies[i + 1]); }
@@ -1216,7 +1235,7 @@
               night.song = SPOTIFY_RE.test(v) ? v : '';
               drawSong(); changed();
             });
-            add(media, [h('div', { class: 'song-hint', text: 'Paste a Spotify song, album or playlist link. She gets a little player. If she isn’t signed in to Spotify, she hears a 30-second preview.' }), song, songErr, songCard]);
+            add(media, [h('div', { class: 'song-hint', text: 'Paste a Spotify song, album or playlist link. They get a little player. If they aren’t signed in to Spotify, they hear a 30-second preview.' }), song, songErr, songCard]);
             drawSong();
           }
           if (msg) media.appendChild(h('div', { class: 'song-err', text: msg }));
@@ -1273,7 +1292,7 @@
     loadOwned(id, key, function (cal) {
       var base = location.origin + location.pathname;
       var link = base + '#/c/' + id, privateLink = base + '#/edit/' + id + '/' + key;
-      var name = cal.to || 'her';
+      var name = cal.to || 'They';
       var email = h('input', { id: 'f-email', class: 'field', type: 'email', autocomplete: 'email', placeholder: 'you@example.com' });
       var shareOff = !!cal.shareOff;
       var offBtn = h('button', { type: 'button', class: 'link-quiet', onclick: function () {
@@ -1304,7 +1323,7 @@
             h('button', { type: 'button', class: 'btn-line', text: 'Copy link', onclick: function () { copy(link, 'Link copied. Paste it into WeChat or any chat.'); } }),
             h('a', { class: 'btn-line', href: '#/preview/' + id + '/' + key, text: 'Preview it' })),
           h('div', { class: 'paper-note' },
-            'Keep your private link. It’s where you’ll read ' + name + '’s replies, one per night as she opens them, and edit nights she hasn’t opened yet. Don’t send this one.', h('br'),
+            'Keep your private link. It’s where you’ll read ' + name + '’s replies, one per night as they’re opened, and edit nights ' + name + ' hasn’t opened yet. Don’t send this one.', h('br'),
             h('button', { type: 'button', class: 'paper-link', text: 'Copy private link', onclick: function () { copy(privateLink, 'Private link copied. Keep it somewhere safe.'); } }),
             ' · ', h('a', { class: 'paper-link', href: '#/replies/' + id + '/' + key, text: 'Read ' + name + '’s replies' })),
           h('div', { class: 'email-block' },
@@ -1324,7 +1343,7 @@
   // ---------- 9 · Her replies ----------
   function viewReplies(id, key) {
     loadOwned(id, key, function (cal) {
-      var name = cal.to || 'Her';
+      var name = cal.to || 'They';
       var unlocked = cal.unlocked, past = [], future = [], replied = 0, openedCount = 0;
       for (var n = 1; n <= NIGHTS; n++) {
         var date = shortDate(nightDate(cal, n)), r = cal.replies[n], isOpen = !!cal.opened[n];
@@ -1335,7 +1354,7 @@
           past.push(h('li', { class: r ? 'reply-card' : tonight ? 'reply-row tonight' : 'reply-row' },
             h('div', { class: 'reply-top' }, h('span', { class: 'reply-n', text: 'Night ' + n }), h('span', { class: 'reply-date', text: date + (tonight ? ' · tonight' : '') })),
             r ? [h('p', { class: 'reply-body', text: r.text }), h('div', { class: 'reply-by', text: '— ' + name + ' · ' + replyTime(r.at, cal.tz) })]
-              : h('div', { class: 'reply-status', text: tonight ? 'Waiting for her to open it' : isOpen ? 'Opened · no reply' : 'Not opened yet' })));
+              : h('div', { class: 'reply-status', text: tonight ? 'Waiting for ' + (cal.to || 'them') + ' to open it' : isOpen ? 'Opened · no reply' : 'Not opened yet' })));
         } else {
           future.push(h('div', { class: 'future' }, h('div', { class: 'future-n', text: 'Night ' + n }), h('div', { class: 'future-date', text: 'opens ' + date })));
         }
@@ -1350,7 +1369,7 @@
           saveStripImage(cal, d, board.el).catch(function () { toast('Couldn’t make the picture. Try again?'); }).then(function () { busy = false; btn.textContent = 'Save as a picture'; });
         } });
         return h('section', { class: 'replies-strip' },
-          h('div', { class: 'to-come', text: (cal.to ? cal.to + '’s Christmas strip' : 'Her Christmas strip').toUpperCase() }),
+          h('div', { class: 'to-come', text: (cal.to ? cal.to + '’s Christmas strip' : 'The Christmas strip').toUpperCase() }),
           h('div', { class: 'replies-strip-stage' }, board.el),
           h('div', { class: 'replies-strip-foot' }, h('span', { text: 'made ' + replyTime(cal.strip.savedAt, cal.tz) }), btn));
       }
@@ -1367,7 +1386,7 @@
         stripSection(),
         h('div', { class: 'replies-btns' },
           h('a', { class: 'btn-line', href: '#/edit/' + id + '/' + key, text: 'Edit future nights' }),
-          h('a', { class: 'btn-red', href: '#/preview/' + id + '/' + key, text: 'View her calendar' }))), 'page-view', cal.paper);
+          h('a', { class: 'btn-red', href: '#/preview/' + id + '/' + key, text: cal.to ? 'View ' + cal.to + '’s calendar' : 'View the calendar' }))), 'page-view', cal.paper);
     });
   }
 
