@@ -142,6 +142,7 @@ button:disabled { cursor: default; }
 .shelf { position: absolute; padding: calc(8 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u)); border-radius: 8px; background: rgba(251,244,228,0.92); border: 1px solid #C9A774; box-shadow: 0 6px 14px rgba(74,44,23,0.25); }
 .shelf-head { display: flex; justify-content: space-between; align-items: baseline; }
 .shelf-count { font-size: calc(15 * var(--u)); font-weight: 700; color: #2F5A3A; }
+.shelf-links { display: flex; align-items: baseline; gap: calc(12 * var(--u)); }
 .shelf-make { font-size: calc(13 * var(--u)); font-weight: 700; color: #8E2B22; }
 .shelf-make:hover { color: #2F5A3A; }
 .shelf-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(4 * var(--u)); margin-top: calc(6 * var(--u)); justify-items: center; }

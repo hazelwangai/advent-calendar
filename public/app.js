@@ -443,8 +443,10 @@
         h('section', { class: 'shelf', style: 'left:' + u(93.4) + ';top:' + u(693.4) + ';width:' + u(375.8) },
           h('div', { class: 'shelf-head' },
             h('span', { class: 'shelf-count', text: 'your stickers · ' + openedCount() + ' of 12' }),
-            finale || mode === 'demo' ? h('a', { class: 'shelf-make', href: '#/new', text: 'Make one for someone ♡' })
-              : cal.unlocked < NIGHTS ? h('a', { class: 'shelf-make', href: '/api/calendars/' + cal.id + '/reminders.ics', 'aria-label': 'Add a reminder for each night to my calendar', text: '⏰ Remind me nightly' }) : null),
+            finale || mode === 'demo' || cal.unlocked >= NIGHTS ? h('a', { class: 'shelf-make', href: '#/new', text: 'Make one for someone ♡' })
+              : h('span', { class: 'shelf-links' },
+                  h('a', { class: 'shelf-make', href: '/api/calendars/' + cal.id + '/reminders.ics', 'aria-label': 'Add a reminder for each night to my calendar', text: '⏰ Remind me' }),
+                  h('a', { class: 'shelf-make', href: '#/new', 'aria-label': 'Make a calendar like this for someone', text: 'Make one ♡' }))),
           h('div', { class: 'shelf-grid' }, (function () {
             var out = [];
             for (var s = 1; s <= NIGHTS; s++) (function (s) {
